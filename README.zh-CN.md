@@ -46,6 +46,8 @@ flowchart TB
     COMPARE -.->|旧源码重放申请构建名额| SANDBOX
     PG -->|同模型兼容缓存 / 执行前复制| NBC[可选 Notebook 适配 / 私有 SDK 缓存]
     NBC --> SANDBOX
+    SANDBOX --> SCRATCH[单次执行私有目录 / 宿主文件租约]
+    SCRATCHGC[后续执行 / 回收超过一小时的无锁归属目录] --> SCRATCH
     SANDBOX --> PY[外部 Python 几何运行时]
     PY --> INSPECT[产品与源码映射检查<br/>STEP 注释 / DXF 有限数值<br/>有界解析与展开]
     INSPECT -->|重新校验身份 / 拒绝过期结果| GATE
@@ -114,6 +116,7 @@ sequenceDiagram
     E->>P: 短快照捕获源码/输入/身份；工作流读取已冻结定义
     E->>P: 结束快照，释放连接
     E->>S: 已捕获的只读输入 / 隔离几何执行
+    S->>S: 回收过期无锁目录，再持有本次私有目录租约
     Note over E,P: 环境准备与执行期间不持有连接或模型锁
     S-->>E: 产品、源码映射与环境身份
     E->>E: 校验源码映射、解析与展开预算

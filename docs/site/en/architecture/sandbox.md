@@ -19,3 +19,16 @@ Go binds their source digest. Project inputs are captured from PostgreSQL and mo
 Durable workflows seal venv/base runtime contents and recheck before/after execution. A venv linked to system `/usr` Python is insufficient;
 use an isolated managed base. This is drift detection, not an OS snapshot or determinism guarantee.
 See [configuration](/en/operations/configuration) and [workflows](/en/reference/workflows).
+
+## Recovering execution scratch
+
+Each attempt groups its work directory, input copy and optional notebook working cache under one private scratch root.
+Go holds a file lock outside all geometry mounts. Completion, failure and cancellation remove that attempt immediately.
+
+SIGKILL prevents Go cleanup, but the kernel releases its lock. Subsequent executions perform a bounded scan of the same
+system temporary directory and reclaim roots older than one hour only when the current user, permissions and version
+marker match and no holder retains the lock. Active attempts remain protected regardless of age. Symlinks, unrecognized
+directories and legacy unmarked scratch are preserved.
+
+Reclamation runs on subsequent execution; it is neither a background timer nor a disk quota. Idle hosts still need a system
+temporary-directory retention policy. Persisted models, versions, published notebook caches and previews are outside this scope.

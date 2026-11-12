@@ -153,7 +153,13 @@ func (s *Sandbox) Run(ctx context.Context, script, kind string) (Product, error)
 		}
 		return Product{}, e
 	}
-	directory, e := os.MkdirTemp("", "sourceaec-run-")
+	scratch, e := newScratch(runCtx)
+	if e != nil {
+		return Product{}, e
+	}
+	defer scratch.close()
+	runCtx = context.WithValue(runCtx, scratchContextKey{}, scratch.root)
+	directory, e := scratchTemp(runCtx, "sourceaec-run-")
 	if e != nil {
 		return Product{}, e
 	}

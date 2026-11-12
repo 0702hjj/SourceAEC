@@ -36,7 +36,7 @@ func (o *operation) inputs() (map[string]string, error) {
 }
 func projectInputs(ctx context.Context) (string, error) {
 	files, _ := ctx.Value(inputContextKey{}).(map[string]string)
-	root, e := os.MkdirTemp("", "sourceaec-inputs-")
+	root, e := scratchTemp(ctx, "sourceaec-inputs-")
 	if e != nil {
 		return "", e
 	}
