@@ -58,6 +58,8 @@ flowchart TB
     COMPARE -.->|Legacy source replay uses build budget| SANDBOX
     PG -->|Compatible model cache / copied before execution| NBC[Optional notebook adapter / private SDK cache]
     NBC --> SANDBOX
+    SANDBOX --> SCRATCH[Private attempt scratch / host-only file lease]
+    SCRATCHGC[Later execution / reclaim unlocked owned roots older than one hour] --> SCRATCH
     SANDBOX --> PY[External Python geometry runtime]
     PY --> INSPECT[Product and source-map checks<br/>Comment-aware STEP / finite DXF geometry<br/>Bounded parsing and expansion]
     INSPECT -->|Recheck identity / reject stale result| GATE
@@ -129,6 +131,7 @@ sequenceDiagram
     E->>P: Snapshot source/inputs/identity, or read the frozen workflow definition
     E->>P: End snapshot and release connection
     E->>S: Captured read-only inputs / isolated geometry execution
+    S->>S: Reclaim expired unlocked scratch, then hold a private attempt lease
     Note over E,P: No connection or model lock during environment preparation and execution
     S-->>E: Product, source map and environment identity
     E->>E: Check source-map, parsing and expansion budgets

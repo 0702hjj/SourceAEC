@@ -39,7 +39,7 @@ func (s *Sandbox) prepareNotebook(ctx context.Context, python, script, inputDir 
 	if err != nil {
 		return nil, failure(422, err.Error())
 	}
-	root, err := os.MkdirTemp("", "sourceaec-notebook-")
+	root, err := scratchTemp(ctx, "sourceaec-notebook-")
 	if err != nil {
 		return nil, err
 	}
