@@ -194,3 +194,30 @@ They exclude WAL, named temporary files and local preview caches; endpoint obser
 Strict integration also runs `TestLargeGeometryGatewayPreservesProductsAndVersionsOnRejection` through authenticated
 HTTP: save about 1 MiB, verify Range/paced downloads and previews, then reject a nominal 32 MiB save and require
 unchanged committed product, version count and preview. This checks HTTP correctness boundaries, not HTTP throughput.
+
+## Accepted larger geometry over sustained HTTP
+
+Set `SOURCEAEC_BENCH_GEOMETRY_MIB=8` with `SOURCEAEC_BENCH_GEOMETRY=1` to generate real random-coordinate IFC triangles
+and DXF lines near 8 MiB. Parameter edits preserve the target size and vary actual geometry. The default remains the small fixture.
+The profile accepts integer targets from 1 to 256 MiB; existing inspection limits can reject larger fixtures during setup.
+A requested size is not evidence of an accepted or downloadable product. Check `fixture-target-bytes` and each actual
+`fixture-ifc-bytes` / `fixture-dxf-bytes` value.
+
+```bash
+SOURCEAEC_BENCH_GEOMETRY=1 SOURCEAEC_BENCH_GEOMETRY_MIB=8 SOURCEAEC_BENCH_RECOVERY=1 \
+  go test ./internal/api -run '^$' -bench '^BenchmarkNativeHTTP$/^models=(1|32)$' \
+  -benchtime=30s -count=3 -cpu=4 -timeout=45m
+SOURCEAEC_BENCH_GEOMETRY=1 SOURCEAEC_BENCH_GEOMETRY_MIB=8 SOURCEAEC_BENCH_RECOVERY=1 \
+  SOURCEAEC_BENCH_HOT_FORMAT=dxf go test ./internal/api -run '^$' \
+  -bench '^BenchmarkNativeHTTP$/^models=1$' -benchtime=30s -count=3 -cpu=4 -timeout=30m
+```
+
+The large profile consumes complete downloads in 64 KiB chunks paced at 2 ms and checks known Content-Length;
+`fixture-paced-download=1` identifies it. Full EOF consumption also applies to default fast downloads.
+Successful HTTP status alone does not prove a complete body. Recovery, fixture setup and Go benchmark calibration occur
+outside mixed-load timing, so total command duration can substantially exceed the requested interval.
+
+Use the same client/fixture/observer harness for baseline and current implementations. Include actual geometry and conversion
+successes, conflicts, overload and observation errors; small successful p99 cohorts remain descriptive. Initial/final goroutine
+counts precede transport cleanup and can include idle HTTP connection goroutines. `-cpu=4` controls Go parallelism, not a
+four-core quota on Python, Node or PostgreSQL. Use the documented cgroup setup when reporting whole-job CPU.

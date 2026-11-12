@@ -237,3 +237,28 @@ done
 严格集成中的 `TestLargeGeometryGatewayPreservesProductsAndVersionsOnRejection` 另经认证 HTTP
 验证约 1 MiB 的保存、Range、限速下载与预览，再拒绝名义 32 MiB 的保存并核验旧产品、版本和预览不变。
 这属于 HTTP 正确性边界验证，不是 HTTP 吞吐矩阵。
+
+## 已接受较大几何的持续 HTTP 测量
+
+组合 `SOURCEAEC_BENCH_GEOMETRY_MIB=8` 与 `SOURCEAEC_BENCH_GEOMETRY=1`，生成接近 8 MiB 的真实随机坐标
+IFC 三角形和 DXF 线段。参数修改保留 target_bytes 并改变实际几何；默认仍为小夹具。
+目标允许整数 1–256 MiB，但较大目标可能在准备阶段被既有检查限制拒绝。
+请求的尺寸不能证明产品已接受或可下载；同时检查 `fixture-target-bytes` 与实际
+`fixture-ifc-bytes` / `fixture-dxf-bytes`。
+
+```bash
+SOURCEAEC_BENCH_GEOMETRY=1 SOURCEAEC_BENCH_GEOMETRY_MIB=8 SOURCEAEC_BENCH_RECOVERY=1 \
+  go test ./internal/api -run '^$' -bench '^BenchmarkNativeHTTP$/^models=(1|32)$' \
+  -benchtime=30s -count=3 -cpu=4 -timeout=45m
+SOURCEAEC_BENCH_GEOMETRY=1 SOURCEAEC_BENCH_GEOMETRY_MIB=8 SOURCEAEC_BENCH_RECOVERY=1 \
+  SOURCEAEC_BENCH_HOT_FORMAT=dxf go test ./internal/api -run '^$' \
+  -bench '^BenchmarkNativeHTTP$/^models=1$' -benchtime=30s -count=3 -cpu=4 -timeout=30m
+```
+
+大几何模式以 64 KiB/2ms 节拍消费完整下载，并检查已知 Content-Length；
+`fixture-paced-download=1` 标识该模式。默认快速下载也读取至 EOF，不能仅凭 HTTP 状态计为完整下载。
+夹具准备、Go 基准校准和停止生产者后的恢复均不计入混合阶段耗时，因此命令总时间可能明显更长。
+
+基线与当前版本使用同一客户端、夹具和观察器；分别报告几何/转换成功、冲突、过载及采样错误。
+成功样本较少时 p99 仅作描述。起止 goroutine 在 transport 清理前采集，可能包含空闲 HTTP 连接协程。
+`-cpu=4` 控制 Go 并行度，不是 Python、Node 或 PostgreSQL 的四核硬配额；完整任务 CPU 使用前述 cgroup 设置。

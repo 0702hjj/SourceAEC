@@ -20,6 +20,7 @@ import (
 
 type httpSamples struct {
 	client         *http.Client
+	pacedDownloads bool
 	base           string
 	mu             sync.Mutex
 	latencies      []time.Duration
@@ -45,7 +46,7 @@ func (s *httpSamples) reset() {
 }
 func (s *httpSamples) request(method, path string, body any) (int, []byte) {
 	start := time.Now()
-	status, data := benchmarkRequest(s.client, s.base, method, path, body)
+	status, data := benchmarkRequest(s.client, s.base, method, path, body, s.pacedDownloads)
 	elapsed := time.Since(start)
 	outcome := "error"
 	switch status {
