@@ -2,7 +2,8 @@
 
 User-authored wrapper scripts can call external SimpleCADAPI notebooks and export IFC or ASCII DXF themselves.
 This adapter adds no product format, bundled SDK, Python stack persistence or per-cell crash checkpoint.
-The external SDK contract is verified with SimpleCADAPI `2.2.0b1`; administrators install the geometry dependency.
+The external SDK contract is verified with SimpleCADAPI `2.3.0.post1`; administrators install the geometry dependency.
+That release requires marimo `0.25.x` (pinned to `0.25.2`): marimo 0.26 breaks `run_notebook`.
 
 ## Explicit declaration
 
@@ -36,6 +37,11 @@ flowchart LR
 Only `__marimo__` beneath declared notebook parent directories becomes privately writable for each attempt.
 Uploaded cache state at those reserved paths is rejected. Each attempt gets its own copy, so SDK cleanup cannot delete another attempt's data.
 Cache restore is scoped to the database namespace/model; pickle is never shared between models.
+
+The sandbox points `XDG_STATE_HOME` at the first declared root (`/inputs/<declared root>`), where the external runtime
+keeps the key that signs its cache entries. That key is packed and restored with the model-scoped cache package, so a
+fresh sandbox does not mint a new one and restored cells still verify. The key exists only inside the model cache
+package, never on a user input or shared host path, and signature verification always stays enabled.
 
 Compatibility includes wrapper source, environment contents, administrator address-space budget, adapter policy and all non-notebook inputs.
 Declared notebook code edits use the external SDK's code/value/dependency invalidation. SDK cell keys are not permanent business IDs.
@@ -81,4 +87,5 @@ The default address space remains 1 GiB. Administrators may set `SOURCEAEC_NOTEB
 only for explicitly declared notebook execution. Invalid settings fail closed. This is address space, not an RSS quota.
 Changing the budget changes frozen environment identity and requires a new definition; clients cannot raise it in requests.
 SDK dependencies may require a larger budget. Validate deployment using a dedicated database and `scripts/test_notebook_integration.sh`
-with `SOURCEAEC_TEST_NOTEBOOK_PYTHON`; it checks the pinned published SDK, real cold/hot/partial equivalence, concurrency and recovery.
+with `SOURCEAEC_TEST_NOTEBOOK_PYTHON`; it checks the pinned published SDK (SimpleCADAPI `2.3.0.post1` and marimo `0.25.x`),
+real cold/hot/partial equivalence, concurrency and recovery.

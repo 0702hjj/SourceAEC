@@ -26,4 +26,6 @@ Run web tests/lint/build, converter tests and docs tests/build for their changes
 No maintained Python business source or bundled SDK is permitted. Use [performance verification](/en/operations/performance)
 separately from correctness/fault tests.
 
-For the optional external SDK adapter, use `scripts/test_notebook_integration.sh` with VIEWER_TEST_PG_DSN and SOURCEAEC_TEST_NOTEBOOK_PYTHON. A separate CI job installs published SimpleCADAPI 2.2.0b1 and checks real cold/hot/partial equivalence, private concurrent copies, frozen budgets, persistence and cleanup.
+For the optional external SDK adapter, use `scripts/test_notebook_integration.sh` with VIEWER_TEST_PG_DSN and SOURCEAEC_TEST_NOTEBOOK_PYTHON.
+A separate CI job installs published SimpleCADAPI 2.3.0.post1 with pinned marimo 0.25.2 and checks real cold/hot/partial equivalence,
+private concurrent copies, frozen budgets, persistence and cleanup. The script fails with the installed versions when the pinned SDK is missing.

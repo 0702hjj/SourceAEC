@@ -90,7 +90,22 @@ func (n *notebookAttempt) mounts() []string {
 	for _, prefix := range n.policy.roots() {
 		args = append(args, "--bind", filepath.Join(n.root, filepath.FromSlash(prefix)), "/inputs/"+prefix)
 	}
+	args = append(args, "--setenv", "XDG_STATE_HOME", n.stateHome())
 	return append(args, "--setenv", "SOURCEAEC_NOTEBOOK_REPORT", "/work/notebook-report.json")
+}
+
+// The external notebook runtime signs its cache entries with a key it keeps in
+// the XDG state directory. The sandbox must point that directory at the first
+// declared root, so the key travels inside the model-scoped cache package: a
+// fresh sandbox may not mint a new key, or the restored entries fail
+// verification and every cell runs again. The key stays inside the private
+// attempt copy of a declared root, never on a user input or a shared host path.
+func (n *notebookAttempt) stateHome() string {
+	roots := n.policy.roots()
+	if len(roots) == 0 {
+		return ""
+	}
+	return "/inputs/" + roots[0]
 }
 func (n *notebookAttempt) finish(ctx context.Context, work string, product *Product) error {
 	report, err := readProduct(filepath.Join(work, "notebook-report.json"), 1<<20)

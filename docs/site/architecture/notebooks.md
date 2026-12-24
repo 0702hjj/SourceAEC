@@ -2,7 +2,8 @@
 
 模型包装脚本可调用外部 SimpleCADAPI notebook，并自行导出 IFC 或 ASCII DXF。
 SourceAEC 不增加产品格式、不复制 SDK，也不保存 Python 内存栈或逐 cell 崩溃检查点。
-当前适配经过 SimpleCADAPI `2.2.0b1` 验证；SDK 仍是管理员安装的外部几何依赖。
+当前适配经过 SimpleCADAPI `2.3.0.post1` 验证；SDK 仍是管理员安装的外部几何依赖。
+该版本需要 marimo `0.25.x`（固定 `0.25.2`）：marimo 0.26 会破坏 `run_notebook`。
 
 ## 显式声明
 
@@ -37,6 +38,11 @@ flowchart LR
 只有声明 notebook 父目录下的 `__marimo__` 被挂载为本次尝试的私有可写目录。
 不接受上传到这些保留路径的缓存；每次尝试各自复制，SDK 清理不会影响其他并发尝试。
 缓存只在同数据库命名空间、同模型内恢复，不在模型之间共享 pickle。
+
+沙箱把 `XDG_STATE_HOME` 指向第一个声明根目录（`/inputs/<declared root>`）。
+外部运行时在此保存缓存条目签名密钥；密钥随模型作用域缓存包一起打包和恢复，
+因此新沙箱不会重新生成密钥、恢复的 cell 仍能验签命中。该密钥只随模型缓存包存在，
+不落在用户输入路径或主机共享路径上，签名校验始终保持开启。
 
 缓存兼容身份包含包装脚本、环境内容摘要、管理员地址空间预算、适配版本和所有非 notebook 输入。
 声明 notebook 的代码修改交由外部 SDK 根据代码/依赖/值决定失效；不能把 SDK cell key 当永久业务 ID。
@@ -82,4 +88,5 @@ Go 不反序列化 pickle。包与当前引用在受模型锁/ownership fence �
 仅对显式 notebook 执行生效；无效配置拒绝执行。该值是地址空间限制，不是 RSS 配额。
 更改预算会使冻结环境身份改变，旧定义需要重新提交；客户端不能在请求中提高此上限。
 SDK 的实际依赖可能需要更高预算，部署前应使用专用数据库执行 `scripts/test_notebook_integration.sh`，
-提供 `SOURCEAEC_TEST_NOTEBOOK_PYTHON`；脚本验证发布的固定 SDK、真实冷/热/局部修改等价、并发与恢复。
+提供 `SOURCEAEC_TEST_NOTEBOOK_PYTHON`；脚本校验发布的固定 SDK（SimpleCADAPI `2.3.0.post1` 与 marimo `0.25.x`）、
+真实冷/热/局部修改等价、并发与恢复。
