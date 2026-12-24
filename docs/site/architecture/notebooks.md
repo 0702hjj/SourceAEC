@@ -51,6 +51,12 @@ v2 需要 SimpleCADAPI `2.3+`（含 per-cell 依赖摘要）与 marimo `0.25.x`�
 
 不能证明依赖已被声明时使用 `simplecadapi-v1`，或在 SDK 调用里使用 `cache=False`。
 
+前端参数表单改的是包装脚本里的参数字面量。v2 的 per-cell 复用只在该值被包装脚本作为
+`run_notebook(..., overrides=...)` 传入时成立：被覆盖的 cell 记为 `skipped`，只有读取该值的
+cell 重算，其余 cell 保持 `cached`。如果包装脚本把参数写进 notebook 源码再运行，
+失效改由 SDK 的代码/依赖摘要决定（改动的 cell 及其下游重算），override 路径不再参与，
+包装脚本要自己保证源码与参数一致。
+
 ## 隔离与数据流
 
 ```mermaid

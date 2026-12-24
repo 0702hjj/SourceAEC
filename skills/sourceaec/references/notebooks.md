@@ -22,6 +22,12 @@ are dependencies of every cell and conservatively invalidate all of them, and dy
 (`importlib`, `__import__`) or undeclared files are not tracked at all. Environment contents, the
 adapter and the declared paths still invalidate the whole package.
 
+A frontend parameter edit reaches the notebook only when the wrapper hands the value to the SDK
+as a `run_notebook` override: the overridden cell is `skipped`, the cells that read the value run
+again and the rest stay `cached`. A wrapper that writes the change into the notebook source
+instead gets the SDK's code and dependency digests as its invalidation rule, so keep the source
+and the parameter consistent in the wrapper.
+
 Read captured notebook inputs beneath `/inputs/`. Only server-owned, model/namespace-scoped
 completed cache generations are restored into per-attempt writable `__marimo__` directories.
 The sandbox keeps the runtime's cache signing key in the declared root, so the model-scoped

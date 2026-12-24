@@ -48,6 +48,14 @@ the environment seal, and the declared paths decide where the SDK keeps its stat
 
 Use `simplecadapi-v1`, or SDK `cache=False`, when the dependencies cannot be shown to be declared.
 
+The frontend parameter form edits the parameter literal of the wrapper. The v2 per-cell reuse
+holds only when the wrapper passes that value as `run_notebook(..., overrides=...)`: the
+overridden cell is reported as `skipped`, only the cells that read the value run again and the
+rest stay `cached`. If the wrapper writes the parameter into the notebook source instead,
+invalidation follows the SDK's code and dependency digests (the edited cell and the cells below
+it run again) and the override path takes no part in it, so the wrapper keeps the source and the
+parameter consistent itself.
+
 ## Isolation and data flow
 
 ```mermaid
