@@ -11,7 +11,7 @@ Place this table in the wrapper's PEP 723 script comment block, prefixing every 
 
 ```toml
 [tool.sourceaec.notebook]
-adapter = "simplecadapi-v1"
+adapter = "simplecadapi-v1"  # or "simplecadapi-v2", see below
 notebooks = ["skill-work/project/part.py"]
 reuse = "declared"
 ```
@@ -20,6 +20,33 @@ Declare up to 16 project-input `.py` paths matching captured relative paths. Rea
 The wrapper calls the SDK and writes the ordinary IFC/DXF output. `declared` explicitly asserts that reuse is safe for the author's
 dependencies/side effects; the default or `never` does not restore/persist cache. Dynamic imports, clocks, random values and undeclared files
 are not inferred deterministic. Use `never` or SDK `cache=False` where safety cannot be established.
+
+## Adapter selection
+
+`adapter` selects the compatibility semantics of the cache package. Two values exist:
+
+| Adapter | Compatibility identity | Invalidation granularity |
+| --- | --- | --- |
+| `simplecadapi-v1` | Wrapper source + environment seal + all non-notebook inputs | Whole package: any change discards every cell |
+| `simplecadapi-v2` | Adapter + environment seal + declared notebook paths | Per cell: the external SDK's per-cell dependency digests decide |
+
+v1 keeps the conservative semantics: a wrapper edit or any non-notebook input change invalidates the whole package and every cell runs again.
+v2 puts only the adapter, the environment seal and the declared notebook paths into the identity, so a wrapper edit or a project-input change
+still restores the package and SimpleCADAPI `2.3`'s per-cell dependency digests decide which cells are invalidated: local modules next to the
+notebook and child notebooks run through `use` invalidate per cell, and unaffected cells stay `cached`.
+
+v2 requires SimpleCADAPI `2.3+` (with per-cell dependency digests) and marimo `0.25.x`, and it asks the author to declare dependencies:
+
+- local modules and child notebooks are tracked by the SDK's static analysis, so an edit recomputes only the cells that read them;
+- project files listed in `[tool.simplecadapi] inputs` are dependencies of every cell, so a change to them conservatively invalidates every cell
+  rather than only the adjacent ones;
+- dynamic imports (`importlib`, `__import__`) and undeclared files are not tracked by the SDK: their changes invalidate nothing and grant no
+  determinism.
+
+Environment contents, the adapter or the declared paths still invalidate the whole package: the adapter and the address-space budget are part of
+the environment seal, and the declared paths decide where the SDK keeps its state and its cache signing key, so the key location stays stable.
+
+Use `simplecadapi-v1`, or SDK `cache=False`, when the dependencies cannot be shown to be declared.
 
 ## Isolation and data flow
 
@@ -43,9 +70,11 @@ keeps the key that signs its cache entries. That key is packed and restored with
 fresh sandbox does not mint a new one and restored cells still verify. The key exists only inside the model cache
 package, never on a user input or shared host path, and signature verification always stays enabled.
 
-Compatibility includes wrapper source, environment contents, administrator address-space budget, adapter policy and all non-notebook inputs.
+The v1 compatibility identity includes wrapper source, environment contents, administrator address-space budget, adapter policy and all non-notebook inputs.
 Declared notebook code edits use the external SDK's code/value/dependency invalidation. SDK cell keys are not permanent business IDs.
-Module/input changes may conservatively invalidate the whole cache. Environment/adapter upgrades do not reuse old packages.
+Module/input changes conservatively invalidate the whole cache under v1. Environment/adapter upgrades do not reuse old packages.
+The v2 identity holds only the adapter, the environment contents and the declared notebook paths, so a wrapper or project-input change still
+restores the package and the SDK's per-cell dependency digests decide which cells are invalidated.
 
 ## Completion report
 
@@ -66,7 +95,8 @@ After the SDK returns completely, write JSON to `SOURCEAEC_NOTEBOOK_REPORT`:
 Every declared notebook needs a report. Statuses are `ran`, `cached` or `skipped`, limited to 10000 cells and a 1 MiB report.
 Go checks source identities/report structure, product, source map and environment before accepting cache state.
 `current.build.json` and version build records contain cache status, compatibility/generation identity, report digest,
-cell counts and notebook definition identities. `restored` means the package was restored; SDK `cached` counts show actual cell hits.
+cell counts and notebook definition identities. `notebook.adapter` names the adapter that governed the run and `notebook.policy`
+is the cache package format policy, `simplecadapi-v1` for every adapter. `restored` means the package was restored; SDK `cached` counts show actual cell hits.
 `missing`, `incompatible`, `corrupt`, `unavailable` and `disabled` explain cold execution.
 
 Reports are validated execution output, not design compliance or certification of arbitrary side effects.

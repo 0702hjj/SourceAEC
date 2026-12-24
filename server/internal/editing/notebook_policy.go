@@ -3,14 +3,12 @@ package editing
 
 import (
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"path"
 	"sort"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
-	"ifcviewer/server/internal/notebookcache"
 )
 
 type notebookPolicy struct {
@@ -41,7 +39,7 @@ func notebookDeclaration(script string) (*notebookPolicy, error) {
 	if policy.Reuse == "" {
 		policy.Reuse = "never"
 	}
-	if policy.Adapter != notebookcache.Policy || (policy.Reuse != "never" && policy.Reuse != "declared") || len(policy.Notebooks) == 0 || len(policy.Notebooks) > 16 {
+	if !notebookAdapterAccepted(policy.Adapter) || (policy.Reuse != "never" && policy.Reuse != "declared") || len(policy.Notebooks) == 0 || len(policy.Notebooks) > 16 {
 		return nil, fmt.Errorf("unsupported notebook cache policy")
 	}
 	seen := map[string]bool{}
@@ -67,9 +65,13 @@ func (p *notebookPolicy) roots() []string {
 	sort.Strings(roots)
 	return roots
 }
+
+// The compatibility identity decides whether a stored package may be
+// restored. Both adapters refuse uploaded cache state and compute the
+// expected notebook source digests from the current captured inputs, so the
+// completion report always describes the sources this run used.
 func (p *notebookPolicy) compatibility(script, environment string, inputs map[string]string) (string, map[string]string, error) {
 	notebooks := map[string]string{}
-	other := map[string]string{}
 	for _, name := range p.Notebooks {
 		value, ok := inputs[name]
 		if !ok {
@@ -81,23 +83,30 @@ func (p *notebookPolicy) compatibility(script, environment string, inputs map[st
 		}
 		notebooks[name] = digest(raw)
 	}
-	for name, value := range inputs {
-		for _, root := range p.roots() {
+	roots := p.roots()
+	for name := range inputs {
+		for _, root := range roots {
 			if name == root || strings.HasPrefix(name, root+"/") {
 				return "", nil, fmt.Errorf("uploaded notebook cache state is forbidden")
 			}
 		}
+	}
+	if p.Adapter == notebookAdapterV2 {
+		identity, err := v2Identity(p.Adapter, environment, p.Notebooks, roots)
+		if err != nil {
+			return "", nil, err
+		}
+		return identity, notebooks, nil
+	}
+	other := map[string]string{}
+	for name, value := range inputs {
 		if _, ok := notebooks[name]; !ok {
 			other[name] = digest([]byte(value))
 		}
 	}
-	raw, err := json.Marshal(struct {
-		Policy, Script, Environment string
-		Paths                       []string
-		Inputs                      map[string]string
-	}{notebookcache.Policy, digest([]byte(script)), environment, p.Notebooks, other})
+	identity, err := v1Identity(script, environment, p.Notebooks, other)
 	if err != nil {
 		return "", nil, err
 	}
-	return digest(raw), notebooks, nil
+	return identity, notebooks, nil
 }

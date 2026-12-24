@@ -6,10 +6,21 @@ It does not export every upstream format or preserve Python stacks/per-cell cras
 The verified contract is SimpleCADAPI `2.3.0.post1` with marimo `0.25.x` (pinned `0.25.2`);
 marimo 0.26 breaks `run_notebook`.
 
-Declare `tool.sourceaec.notebook` in PEP 723 metadata with adapter `simplecadapi-v1`,
-up to 16 `skill-work/.../*.py` input paths and `reuse="declared"` only when reuse is safe.
+Declare `tool.sourceaec.notebook` in PEP 723 metadata with adapter `simplecadapi-v1` or
+`simplecadapi-v2`, up to 16 `skill-work/.../*.py` input paths and `reuse="declared"` only when reuse is safe.
 The default `never` does not restore/persist state. Unobservable dynamic dependencies and
 side effects require declared inputs or disabled reuse; do not infer determinism.
+
+`simplecadapi-v1` keeps the conservative semantics: the wrapper source, the sealed environment and
+every non-notebook input bind the cache package, so any change to them invalidates every cell.
+`simplecadapi-v2` binds only the adapter, the sealed environment and the declared notebook paths:
+a wrapper edit or a project-input change still restores the package, and SimpleCADAPI `2.3`'s
+per-cell dependency digests decide which cells are invalidated. v2 needs SimpleCADAPI `2.3+` and
+marimo `0.25.x`, and it expects the dependencies to be declared: local modules next to the notebook
+and child notebooks run through `use` invalidate per cell, files listed in `[tool.simplecadapi] inputs`
+are dependencies of every cell and conservatively invalidate all of them, and dynamic imports
+(`importlib`, `__import__`) or undeclared files are not tracked at all. Environment contents, the
+adapter and the declared paths still invalidate the whole package.
 
 Read captured notebook inputs beneath `/inputs/`. Only server-owned, model/namespace-scoped
 completed cache generations are restored into per-attempt writable `__marimo__` directories.

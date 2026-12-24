@@ -12,7 +12,7 @@ SourceAEC 不增加产品格式、不复制 SDK，也不保存 Python 内存栈�
 ```toml
 # 放入 # /// script ... # /// 注释块内，各行加 # 前缀。
 [tool.sourceaec.notebook]
-adapter = "simplecadapi-v1"
+adapter = "simplecadapi-v1"  # 或 "simplecadapi-v2"，见下节
 notebooks = ["skill-work/project/part.py"]
 reuse = "declared"
 ```
@@ -21,6 +21,35 @@ reuse = "declared"
 在沙箱中从 `/inputs/` 读取。包装脚本负责调用外部 SDK 并写入正常产品输出路径。
 `reuse="declared"` 是作者对依赖与副作用可安全复用的显式声明；缺省或 `never` 不恢复/持久化缓存。
 动态导入、时钟、随机数和未声明文件不能据此获得确定性保证；不能证明安全时使用 `never` 或 SDK `cache=False`。
+
+## 适配器选择
+
+`adapter` 决定缓存包的兼容语义，只有两个取值：
+
+| 适配器 | 兼容身份 | 失效粒度 |
+| --- | --- | --- |
+| `simplecadapi-v1` | 包装脚本 + 环境 seal + 全部非 notebook 输入 | 整体：任一项变化即全部失效 |
+| `simplecadapi-v2` | 适配器 + 环境 seal + 声明的 notebook 路径 | cell 级：由外部 SDK 的 per-cell 依赖摘要决定 |
+
+v1 保持保守语义：包装脚本改动或任何非 notebook 输入改动都会让整个缓存包失效，
+所有 cell 重跑。v2 只把适配器、环境 seal 和声明的 notebook 路径写入兼容身份，
+包装脚本改动与项目输入改动仍可恢复缓存包，由 SimpleCADAPI `2.3` 的 per-cell 依赖摘要
+决定哪些 cell 失效：notebook 旁边的本地模块和 `use` 的子 notebook 按 cell 粒度失效，
+未受影响的 cell 保持 `cached`。
+
+v2 需要 SimpleCADAPI `2.3+`（含 per-cell 依赖摘要）与 marimo `0.25.x`，
+并要求作者声明依赖：
+
+- 本地模块与子 notebook 由 SDK 静态分析跟踪，修改后只重算依赖它们的 cell；
+- `[tool.simplecadapi] inputs` 中声明的项目文件被所有 cell 依赖，
+  它们的改动会保守地让全部 cell 失效，不精确到相邻 cell；
+- 动态 import（`importlib`、`__import__`）与未声明的文件不被 SDK 跟踪，
+  它们的变化不会让任何 cell 失效，也不能据此获得确定性保证。
+
+环境内容、适配器或声明路径变化仍然整体失效：适配器与地址空间预算都在环境 seal 里，
+声明路径决定 SDK 的状态目录与缓存签名密钥位置，因而密钥位置稳定。
+
+不能证明依赖已被声明时使用 `simplecadapi-v1`，或在 SDK 调用里使用 `cache=False`。
 
 ## 隔离与数据流
 
@@ -44,9 +73,11 @@ flowchart LR
 因此新沙箱不会重新生成密钥、恢复的 cell 仍能验签命中。该密钥只随模型缓存包存在，
 不落在用户输入路径或主机共享路径上，签名校验始终保持开启。
 
-缓存兼容身份包含包装脚本、环境内容摘要、管理员地址空间预算、适配版本和所有非 notebook 输入。
+v1 的缓存兼容身份包含包装脚本、环境内容摘要、管理员地址空间预算、适配版本和所有非 notebook 输入。
 声明 notebook 的代码修改交由外部 SDK 根据代码/依赖/值决定失效；不能把 SDK cell key 当永久业务 ID。
-模块或输入变化可以保守全部失效。环境或适配版本变化不会复用旧缓存。
+模块或输入变化在 v1 下保守全部失效。环境或适配版本变化不会复用旧缓存。
+v2 的兼容身份只含适配器、环境内容摘要和声明的 notebook 路径，
+包装脚本与项目输入变化仍恢复缓存包，cell 失效交给 SDK 的 per-cell 依赖摘要。
 
 ## 完整完成报告
 
@@ -67,6 +98,8 @@ flowchart LR
 每个声明文件都需要一条报告。cell 状态为 `ran`、`cached` 或 `skipped`，总数最多 10000；
 报告最多 1 MiB。Go 校验路径/源摘要/报告结构、产物、源映射及执行前后环境，再接受缓存。
 `current.build.json` 和版本构建记录保存缓存状态、兼容/代际身份、报告摘要、cell 计数与 notebook definition 摘要。
+构建记录里的 `notebook.adapter` 是本次运行的适配器，`notebook.policy` 是缓存包格式策略
+（对所有适配器固定为 `simplecadapi-v1`）。
 `restored` 仅表示恢复了缓存包，实际命中数以 SDK 的 `cached` 计数为准；
 `missing`、`incompatible`、`corrupt`、`unavailable` 或 `disabled` 解释冷执行原因。
 

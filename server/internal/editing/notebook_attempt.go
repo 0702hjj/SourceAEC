@@ -119,13 +119,14 @@ func (n *notebookAttempt) finish(ctx context.Context, work string, product *Prod
 	if err != nil {
 		return err
 	}
-	after = notebookEnvironment(after, n.addressSpace)
+	after = notebookEnvironment(after, n.addressSpace, n.policy.Adapter)
 	if after != n.seal {
 		return failure(503, "notebook geometry environment changed during execution")
 	}
 	product.Environment = n.seal.Digest
 	product.NotebookReport = report
 	product.NotebookStatus = n.status
+	product.NotebookAdapter = n.policy.Adapter
 	if n.policy.Reuse == "declared" {
 		value, err := notebookcache.Pack(ctx, n.root, n.policy.roots(), n.identity)
 		if err != nil {

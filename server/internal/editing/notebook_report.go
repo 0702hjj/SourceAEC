@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+
+	"ifcviewer/server/internal/notebookcache"
 )
 
 type notebookCell struct {
@@ -74,7 +76,10 @@ func notebookSummary(product Product) (map[string]any, error) {
 			counts[cell.Status]++
 		}
 	}
-	summary := map[string]any{"policy": "simplecadapi-v1", "status": product.NotebookStatus, "cells": counts, "notebooks": sources, "reportHash": digest(product.NotebookReport)}
+	// The adapter is the one that governed this run, not a fixed default: the
+	// two adapters carry different compatibility semantics. The policy is the
+	// cache package format, which stays the same for every adapter.
+	summary := map[string]any{"adapter": product.NotebookAdapter, "policy": notebookcache.Policy, "status": product.NotebookStatus, "cells": counts, "notebooks": sources, "reportHash": digest(product.NotebookReport)}
 	if product.NotebookCache != nil {
 		summary["compatibility"] = product.NotebookCache.Identity
 		summary["generation"] = product.NotebookCache.Generation

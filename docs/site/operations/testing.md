@@ -55,5 +55,6 @@ MCP 提供上下文、人工修改比较与持久工作流工具；均通过鉴�
 skill 只维护声明和参考，不捆绑执行库。
 
 可选外部 SDK 适配使用 `scripts/test_notebook_integration.sh`，提供 VIEWER_TEST_PG_DSN 和 SOURCEAEC_TEST_NOTEBOOK_PYTHON。
-独立 CI job 安装已发布 SimpleCADAPI 2.3.0.post1 与固定 marimo 0.25.2，验证真实冷/热/局部修改等价、并发副本、冻结预算、持久化与删除清理。
+独立 CI job 安装已发布 SimpleCADAPI 2.3.0.post1 与固定 marimo 0.25.2，验证真实冷/热/局部修改等价、并发副本、冻结预算、持久化与删除清理，
+以及 v2 适配下模块与包装脚本改动仍按 cell 粒度失效。
 脚本在版本不符时直接失败并说明实际安装版本。

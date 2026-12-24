@@ -4,11 +4,14 @@ package editing
 import (
 	"context"
 	"fmt"
-	"ifcviewer/server/internal/notebookcache"
 )
 
-func notebookEnvironment(seal EnvironmentSeal, addressSpace uint64) EnvironmentSeal {
-	seal.Digest = digest([]byte(fmt.Sprintf("%s:as=%d:%s", notebookcache.Policy, addressSpace, seal.Digest)))
+// The seal binds the adapter that governs the run and the administrator
+// address-space budget, so a cache package of one adapter never serves
+// another: the v1 and the v2 adapter have different identities even for the
+// same script, inputs and environment.
+func notebookEnvironment(seal EnvironmentSeal, addressSpace uint64, adapter string) EnvironmentSeal {
+	seal.Digest = digest([]byte(fmt.Sprintf("%s:as=%d:%s", adapter, addressSpace, seal.Digest)))
 	return seal
 }
 func (s *Sandbox) auditRuntime(ctx context.Context, python, script string) (EnvironmentSeal, error) {
@@ -26,7 +29,7 @@ func (s *Sandbox) auditRuntime(ctx context.Context, python, script string) (Envi
 	if s.NotebookAddressSpace < 64<<20 || s.NotebookAddressSpace > 8<<30 {
 		return EnvironmentSeal{}, failure(503, "invalid administrator notebook address-space budget")
 	}
-	return notebookEnvironment(seal, s.NotebookAddressSpace), nil
+	return notebookEnvironment(seal, s.NotebookAddressSpace, policy.Adapter), nil
 }
 
 const notebookWorkflowEngine = "sourceaec.notebook.v1"

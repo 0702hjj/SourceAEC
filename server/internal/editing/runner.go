@@ -24,11 +24,12 @@ const outputLimit = 1 << 20
 var processScriptGate = make(chan struct{}, 3)
 
 type Product struct {
-	Data, Map      []byte
-	Environment    string
-	NotebookCache  *notebookcache.Snapshot
-	NotebookReport []byte
-	NotebookStatus string
+	Data, Map       []byte
+	Environment     string
+	NotebookCache   *notebookcache.Snapshot
+	NotebookReport  []byte
+	NotebookStatus  string
+	NotebookAdapter string
 }
 type Executor interface {
 	Run(context.Context, string, string) (Product, error)
