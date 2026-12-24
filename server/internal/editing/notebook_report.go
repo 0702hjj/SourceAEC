@@ -86,3 +86,18 @@ func notebookSummary(product Product) (map[string]any, error) {
 	}
 	return summary, nil
 }
+
+// applyNotebookSummary publishes the cache state of the last execution next to
+// the script result, so API clients and agents read the same cell counts that
+// the build manifest records. Products without a notebook report keep the
+// field absent instead of reporting an empty summary.
+func applyNotebookSummary(result map[string]any, product Product) error {
+	summary, err := notebookSummary(product)
+	if err != nil {
+		return err
+	}
+	if summary != nil {
+		result["notebook"] = summary
+	}
+	return nil
+}

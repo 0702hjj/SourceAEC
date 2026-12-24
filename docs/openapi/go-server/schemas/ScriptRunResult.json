@@ -30,6 +30,9 @@
         }
       },
       "description": "Comparison counts; null if unavailable."
+    },
+    "notebook": {
+      "$ref": "#/components/schemas/NotebookCacheSummary"
     }
   }
 }

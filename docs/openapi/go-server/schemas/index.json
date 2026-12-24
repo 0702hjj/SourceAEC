@@ -26,6 +26,7 @@
   "ScriptList": "ScriptList.json",
   "ScriptRunResult": "ScriptRunResult.json",
   "SemanticDiffCounts": "SemanticDiffCounts.json",
+  "NotebookCacheSummary": "NotebookCacheSummary.json",
   "SaveBody": "SaveBody.json",
   "ScriptSaveResult": "ScriptSaveResult.json",
   "RollbackBody": "RollbackBody.json",

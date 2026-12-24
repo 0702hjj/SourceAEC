@@ -26,7 +26,14 @@ import {
   postScriptDiff,
   fetchStagingDiff,
 } from "@/api/client";
-import type { ScriptDiffResponse, ScriptState, ScriptVersionsResponse } from "@/api/types";
+import type {
+  NotebookCacheSummary,
+  ScriptDiffResponse,
+  ScriptSaveResult,
+  ScriptRunResult,
+  ScriptState,
+  ScriptVersionsResponse,
+} from "@/api/types";
 import { useViewerStore } from "./store";
 import { applyDrafts, draftOf, flattenParams, type ParamField } from "./scriptEdit";
 import { VersionPanel } from "./VersionPanel";
@@ -34,6 +41,11 @@ import "./DesignPanel.css";
 
 function fmtVal(v: unknown): string {
   return v === undefined ? "（空）" : JSON.stringify(v);
+}
+
+// 试跑/保存的响应里带 notebook 摘要；没有摘要说明这次执行没用 notebook。
+function notebookSummaryOf(result: ScriptRunResult | ScriptSaveResult): NotebookCacheSummary | null {
+  return result.notebook ?? null;
 }
 
 export function ParamChangesSummary({ changes }: { changes: ScriptDiffResponse["params_changes"] }) {
@@ -59,6 +71,7 @@ export function DesignPanel({ modelId }: { modelId: string }) {
   const [versions, setVersions] = useState<ScriptVersionsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [notebookCache, setNotebookCache] = useState<NotebookCacheSummary | null>(null);
 
   const [mode, setMode] = useState<"form" | "editor">("form");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -171,6 +184,14 @@ export function DesignPanel({ modelId }: { modelId: string }) {
     }
   };
 
+  // 试跑/保存都是一次执行：结果里的 notebook 摘要决定缓存行的显示，
+  // 这次执行没用 notebook 时清空该状态。
+  const runExecution = async (fn: () => Promise<ScriptRunResult | ScriptSaveResult>) => {
+    const result = await fn();
+    setNotebookCache(notebookSummaryOf(result));
+    return result;
+  };
+
   const stageParams = () => {
     if (!params) return;
     let next: Record<string, unknown>;
@@ -204,6 +225,18 @@ export function DesignPanel({ modelId }: { modelId: string }) {
         <span>脚本参数</span>
         <span className="design-staged">暂存 {state.staged}/{state.maxSteps}</span>
       </div>
+
+      {notebookCache && (
+        <div className="design-notebook" data-testid="notebook-summary">
+          <span className="design-notebook-label">notebook 缓存</span>
+          <span data-testid="notebook-adapter">{notebookCache.adapter}</span>
+          <span data-testid="notebook-status">{notebookCache.status}</span>
+          <span>
+            缓存命中 {notebookCache.cells.cached} · 重跑 {notebookCache.cells.ran} · 跳过{" "}
+            {notebookCache.cells.skipped}
+          </span>
+        </div>
+      )}
 
       <div className="design-actions">
         <button onClick={() => { setFocusKeys(null); setMode("form"); }} disabled={busy || mode === "form"}>参数表单</button>
@@ -290,8 +323,8 @@ export function DesignPanel({ modelId }: { modelId: string }) {
         <button onClick={() => run(() => scriptUndo(modelId))} disabled={busy || !state.canUndo}>撤销</button>
         <button onClick={() => run(() => scriptRedo(modelId))} disabled={busy || !state.canRedo}>重做</button>
         <button onClick={() => run(() => discardScript(modelId))} disabled={busy || state.staged === 0}>放弃暂存</button>
-        <button onClick={() => run(() => runScript(modelId), true)} disabled={busy}>试跑</button>
-        <button onClick={() => run(() => saveScript(modelId), true)} disabled={busy || state.staged === 0} className="primary">
+        <button onClick={() => run(() => runExecution(() => runScript(modelId)), true)} disabled={busy}>试跑</button>
+        <button onClick={() => run(() => runExecution(() => saveScript(modelId)), true)} disabled={busy || state.staged === 0} className="primary">
           保存大版本
         </button>
       </div>

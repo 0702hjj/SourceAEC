@@ -109,6 +109,12 @@ v2 的兼容身份只含适配器、环境内容摘要和声明的 notebook 路�
 `restored` 仅表示恢复了缓存包，实际命中数以 SDK 的 `cached` 计数为准；
 `missing`、`incompatible`、`corrupt`、`unavailable` 或 `disabled` 解释冷执行原因。
 
+`POST /api/v1/models/{id}/script/run` 与 `POST /api/v1/models/{id}/script/save` 的响应
+在本次执行产生 notebook 报告时附带可选的 `notebook` 字段，内容与构建记录里的
+`notebook` 对象一致：适配器、缓存状态、cell 计数（`ran`/`cached`/`skipped`）、
+声明 notebook 的路径与源/definition 摘要、报告摘要；产生缓存包时还带兼容与代际身份。
+未使用 notebook 的产品不返回该字段。
+
 报告是受校验的执行输出，不是工程合规或任意脚本副作用的认证。
 损坏或缺失缓存执行完整脚本；不得跳过必需工作。
 

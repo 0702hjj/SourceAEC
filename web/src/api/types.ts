@@ -110,12 +110,25 @@ export interface ScriptStageResult {
   canRedo: boolean;
 }
 
+// notebook 增量缓存摘要：随 run/save 响应返回，与构建记录里的 notebook 对象一致
+export interface NotebookCacheSummary {
+  adapter: string;
+  policy: string;
+  status: string;
+  cells: { ran: number; cached: number; skipped: number };
+  notebooks: { path: string; sha256: string; definition: string }[];
+  reportHash: string;
+  compatibility?: string;
+  generation?: string;
+}
+
 export interface ScriptSaveResult {
   modelId: string;
   version: string;
   staged: number;
   historyRevision?: string;
   branch?: string;
+  notebook?: NotebookCacheSummary;
 }
 
 export interface ScriptParamsResponse {
@@ -156,6 +169,7 @@ export interface ScriptDiffResponse {
 export interface ScriptRunResult {
   modelId: string;
   ok: boolean;
+  notebook?: NotebookCacheSummary;
 }
 
 // guid → 脚本调用点（script-as-source 统一编辑：改模型 = 改脚本，L1 直改已 410 退役）

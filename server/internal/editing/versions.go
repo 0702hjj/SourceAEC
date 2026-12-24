@@ -172,6 +172,13 @@ func (o *operation) run(s *staging, path string, body []byte) (any, error) {
 		return nil, e
 	}
 	result := map[string]any{"modelId": o.model}
+	if path == "script/run" || path == "script/save" {
+		// The notebook summary mirrors the build manifest: clients and agents
+		// see the adapter, cache status and cell counts of this execution.
+		if e := applyNotebookSummary(result, product); e != nil {
+			return nil, e
+		}
+	}
 	if path == "script/run" {
 		old, e := o.read("uploads/" + o.model + "." + o.service.Kind)
 		if e != nil {

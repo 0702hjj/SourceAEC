@@ -40,6 +40,11 @@ After the external SDK fully returns, emit version-1 completion JSON to
 SDK definition.content_hash (`sha256:<64 hex>`) and cells with key/status ran/cached/skipped.
 Continue writing the normal IFC/DXF product to the first process argument.
 
+`POST /api/v1/models/{id}/script/run` and `POST /api/v1/models/{id}/script/save` return an optional
+`notebook` field with the adapter, the cache status and the per-cell counts (`ran`/`cached`/`skipped`)
+of that execution. It mirrors the `notebook` object of the build manifest and is absent for products
+without notebooks, so agents can read the cache outcome from the raw tool response.
+
 Detailed limits and the complete report contract are in the platform documentation:
 https://0702hjj.github.io/SourceAEC/en/architecture/notebooks
 Upstream geometry APIs remain the responsibility of the installed SDK documentation.

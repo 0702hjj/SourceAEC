@@ -1,0 +1,106 @@
+{
+  "type": "object",
+  "description": "最近一次执行的 notebook 增量缓存摘要；未使用 notebook 的产品不返回该字段。",
+  "required": [
+    "adapter",
+    "policy",
+    "status",
+    "cells",
+    "notebooks",
+    "reportHash"
+  ],
+  "properties": {
+    "adapter": {
+      "type": "string",
+      "enum": [
+        "simplecadapi-v1",
+        "simplecadapi-v2"
+      ],
+      "description": "本次运行的适配器；两种适配器的兼容语义不同。"
+    },
+    "policy": {
+      "type": "string",
+      "enum": [
+        "simplecadapi-v1"
+      ],
+      "description": "缓存包格式策略，对所有适配器固定不变。"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "restored",
+        "missing",
+        "incompatible",
+        "corrupt",
+        "unavailable",
+        "disabled"
+      ],
+      "description": "缓存包状态；restored 仅表示恢复了缓存包，实际命中数以 cells.cached 为准。"
+    },
+    "cells": {
+      "type": "object",
+      "required": [
+        "ran",
+        "cached",
+        "skipped"
+      ],
+      "properties": {
+        "ran": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "按 cell 状态计数的执行结果。"
+    },
+    "notebooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "sha256",
+          "definition"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "捕获的 notebook 源字节摘要。"
+          },
+          "definition": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "外部 SDK 的 definition.content_hash。"
+          }
+        }
+      },
+      "description": "本次执行涉及的声明 notebook。"
+    },
+    "reportHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "完整返回报告的摘要。"
+    },
+    "compatibility": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "可选：缓存包兼容身份摘要，仅在本次运行产生缓存包时给出。"
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "可选：缓存包代际摘要，仅在本次运行产生缓存包时给出。"
+    }
+  }
+}

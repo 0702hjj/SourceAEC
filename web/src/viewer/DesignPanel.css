@@ -27,6 +27,20 @@
   word-break: break-all;
 }
 
+/* 最近一次执行的 notebook 缓存摘要 */
+.design-notebook {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  color: #b1bac4;
+}
+
+.design-notebook-label {
+  color: #8b949e;
+}
+
 .design-form {
   display: flex;
   flex-direction: column;

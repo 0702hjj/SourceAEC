@@ -107,6 +107,13 @@ cell counts and notebook definition identities. `notebook.adapter` names the ada
 is the cache package format policy, `simplecadapi-v1` for every adapter. `restored` means the package was restored; SDK `cached` counts show actual cell hits.
 `missing`, `incompatible`, `corrupt`, `unavailable` and `disabled` explain cold execution.
 
+`POST /api/v1/models/{id}/script/run` and `POST /api/v1/models/{id}/script/save` add an optional
+`notebook` field when the execution produced a notebook report. It mirrors the `notebook` object of
+the build record: adapter, cache status, cell counts (`ran`/`cached`/`skipped`), the declared
+notebook paths with their source and definition digests, and the report digest; the compatibility and
+generation identities are included when the run produced a cache package. Products without notebooks
+omit the field.
+
 Reports are validated execution output, not design compliance or certification of arbitrary side effects.
 Missing/corrupt caches rerun required work rather than skip it.
 

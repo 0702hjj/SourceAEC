@@ -42,6 +42,9 @@
     },
     "branch": {
       "type": "string"
+    },
+    "notebook": {
+      "$ref": "#/components/schemas/NotebookCacheSummary"
     }
   }
 }

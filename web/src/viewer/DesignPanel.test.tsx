@@ -401,6 +401,53 @@ describe("DesignPanel 回滚到版本", () => {
   });
 });
 
+describe("DesignPanel notebook 缓存摘要", () => {
+  const notebook = {
+    adapter: "simplecadapi-v2",
+    policy: "simplecadapi-v1",
+    status: "restored",
+    cells: { ran: 1, cached: 2, skipped: 0 },
+    notebooks: [
+      {
+        path: "skill-work/part.py",
+        sha256: "a".repeat(64),
+        definition: `sha256:${"b".repeat(64)}`,
+      },
+    ],
+    reportHash: "c".repeat(64),
+  };
+
+  it("试跑结果带 notebook 摘要时显示适配器与 cell 计数", async () => {
+    api.runScript.mockResolvedValue({ modelId: "m_1", ok: true, notebook });
+    render(<DesignPanel modelId="m_1" />);
+    await screen.findByText("暂存 2/10");
+    expect(screen.queryByTestId("notebook-summary")).toBeNull();
+
+    fireEvent.click(screen.getByText("试跑"));
+    const row = await screen.findByTestId("notebook-summary");
+    expect(row.textContent).toContain("simplecadapi-v2");
+    expect(row.textContent).toContain("restored");
+    // 显示的是本次运行的适配器，不是缓存包格式策略
+    expect(row.textContent).not.toContain("simplecadapi-v1");
+    expect(screen.getByText(/缓存命中 2 · 重跑 1 · 跳过 0/)).toBeTruthy();
+  });
+
+  it("保存大版本的结果摘要同样显示；没有摘要的执行清空该行", async () => {
+    api.saveScript.mockResolvedValue({ modelId: "m_1", version: "v3", staged: 0, notebook });
+    render(<DesignPanel modelId="m_1" />);
+    await screen.findByText("暂存 2/10");
+
+    fireEvent.click(screen.getByText("保存大版本"));
+    expect(await screen.findByTestId("notebook-summary")).toBeTruthy();
+
+    // 下一次执行没有 notebook 摘要 → 清空缓存行
+    api.runScript.mockResolvedValue({ modelId: "m_1", ok: true });
+    await waitFor(() => expect((screen.getByText("试跑") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByText("试跑"));
+    await waitFor(() => expect(screen.queryByTestId("notebook-summary")).toBeNull());
+  });
+});
+
 describe("DesignPanel 降级态", () => {
   it("老模型（无脚本 404）显示降级提示，不渲染表单", async () => {
     setup({ scriptError: new Error("no script for model") });

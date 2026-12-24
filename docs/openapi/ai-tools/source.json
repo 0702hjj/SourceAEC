@@ -50,6 +50,7 @@
     "ScriptList",
     "ScriptRunResult",
     "SemanticDiffCounts",
+    "NotebookCacheSummary",
     "SaveBody",
     "ScriptSaveResult",
     "RollbackBody",
