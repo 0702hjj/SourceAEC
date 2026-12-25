@@ -15,6 +15,7 @@ All paths below are relative to `/api/v1/models/{id}` and use the gateway envelo
 | GET | `/script/staging/diff` | Staging comparison using from/to |
 | GET | `/script/locate` | Locate by IFC guid or DXF key |
 | POST | `/script/edit-call` | Scalar binding/override edit |
+| GET / PUT | `/notebooks` | Read/update the notebook sources the wrapper declares |
 | GET | `/git` | Branch/commit status |
 | POST | `/git/branches`, `/git/checkout`, `/git/merge` | Branch operations |
 | POST | `/edit/diff-upload` | Multipart file comparison with USER provenance |
@@ -41,6 +42,17 @@ Scripts require a top-level literal PARAMS and write to their first process argu
 Keys are IFC GlobalId or DXF XDATA keys. No platform Python SDK is required.
 IFC property/reference inspection is not full geometry/compliance analysis.
 See [sandbox](/en/architecture/sandbox), [storage](/en/architecture/storage) and [workflows](/en/reference/workflows).
+
+`GET /notebooks` returns the notebook sources the current wrapper declares (the staged
+wrapper wins): path, sha256, byte count and content, plus the adapter, the reuse policy,
+where the declaration came from (`staging` or `script`), the project and the declared
+skill-work root. `include=modules` adds the local `.py` modules of that root.
+`PUT /notebooks` accepts `{path, content, baseHash}` and writes the new content back into
+the shared project input; baseHash must be the SHA-256 of the current content and a stale
+base returns 409. The path must be a declared notebook or a local `.py` module of the
+declared root; out-of-root, undeclared, missing and oversized requests fail with distinct
+errors. The write takes effect for the next execution, and the existing semantics of
+saving or archiving model inputs stay unchanged.
 
 
 Branch creation, checkout and merge may include `baseRevision`, the SHA-256 of current staged source.

@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "required": [
+    "path",
+    "sha256",
+    "bytes",
+    "content",
+    "declared"
+  ],
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "项目输入相对路径，位于模型自己的 skill-work 根内"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "捕获输入字节的 SHA-256"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "源字节数"
+    },
+    "content": {
+      "type": "string",
+      "description": "UTF-8 源文本"
+    },
+    "declared": {
+      "type": "boolean",
+      "description": "包装脚本是否显式声明该文件"
+    }
+  }
+}

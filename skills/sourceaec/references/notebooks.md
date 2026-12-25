@@ -47,6 +47,14 @@ of that execution. It mirrors the `notebook` object of the build manifest and is
 without notebooks, so agents can read the cache outcome from the raw tool response. A rollback replays
 the version script, so its summary describes that rollback execution.
 
+`GET /api/v1/models/{id}/notebooks` reads the notebook sources the current wrapper declares
+(the staged wrapper wins) with path, sha256 and content; `PUT` on the same path writes a
+declared notebook, or a local `.py` module of the declared skill-work root, back into the
+shared project input and requires the current SHA-256 as `baseHash`. The project input is
+shared with the other models of the project, so a write is visible to their next run too;
+a notebook source change keeps the cache package identity, so only the affected cells are
+invalidated.
+
 The cache reuses cell-level results to reduce geometry work; it is not a general speed-up guarantee.
 Restoring a package still costs deserialization, signature verification and package transfer, so
 small or cheap cells can gain nothing and the total wall time may not shrink. Measure on real models

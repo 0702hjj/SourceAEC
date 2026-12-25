@@ -18,6 +18,7 @@
 | POST | /edit/diff | 产品版本间结构对比 |
 | GET | /script/locate | 可选源 map 定位，IFC 用 guid，DXF 用 key |
 | POST | /script/edit-call | 标量参数绑定或覆盖编辑 |
+| GET / PUT | /notebooks | 读取/更新包装脚本声明的 notebook 源文件 |
 | GET | /git | 分支与提交状态 |
 | POST | /git/branches、/git/checkout、/git/merge | 分支操作 |
 | POST | /edit/diff-upload | multipart file，比较上传文档并记录 USER 来源 |
@@ -45,12 +46,19 @@ Git 查询或分支操作会按需物化真实 Git 提交；若物化失败，�
 省略字段的旧调用继续可用；建议修改前读取当前 revision 并显式携带。
 Git 工作容量或源字节预算不足返回 429，归还后可重试；已提交的历史投影批次保留。
 
-运行时脚本必须有顶层字面量 PARAMS，输出路径是第一个进程参数。
-无平台 Python SDK。可选源 map 在 SOURCEAEC_MAP_OUT 输出，格式为
+运行时脚本必须有顶层字面量 PARAMS，输出路径是第一个进程参数。无平台 Python SDK。可选源 map 在 SOURCEAEC_MAP_OUT 输出，格式为
 `{"map":{"entity-key":{"line":12,"origin":"declared"}}}`；摘要由 Go 绑定。IFC map key 使用 GlobalId，DXF 使用实体 XDATA key。
 
 IFC 对比由 Go 读取 STEP 属性与相关属性定义，按 GlobalId 匹配；这不是完整 IFC
 语义/合规分析引擎。DXF 按稳定 key 或无 key 内容匹配。
 脚本错误、冲突、运行限额和环境不可用分别返回相应 API 错误。
+
+`GET /notebooks` 返回当前包装脚本（暂存优先）声明的 notebook 源文件：path、sha256、
+字节数、content，以及 adapter、reuse、声明来源（staging 或 script）、项目与声明的
+skill-work 根。`include=modules` 附带声明根内的本地 `.py` 模块。
+`PUT /notebooks` 接受 `{path, content, baseHash}`，把新内容写回共享项目输入；
+baseHash 必须是当前内容的 SHA-256，不匹配返回 409。路径必须是已声明的 notebook 或
+声明根内的本地 `.py` 模块，越界、未声明、缺失和超限分别返回明确错误。写入立即对
+下一次执行生效，模型保存与归档 inputs 的语义不变。
 
 [运行时限制](/architecture/sandbox)、[存储](/architecture/storage)。

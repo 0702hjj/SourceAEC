@@ -96,6 +96,7 @@ func NewHandlerWithProjectStore(st *store.Store, q *convert.Queue, iss issue.Sto
 	mux.HandleFunc("PUT /api/v1/models/{id}/entities/{entityId}/properties", h.putEntityProperties)
 	h.registerEditRoutes(mux)
 	h.registerScriptRoutes(mux)
+	h.registerNotebookRoutes(mux)
 	return cors(mux, corsOrigins)
 }
 

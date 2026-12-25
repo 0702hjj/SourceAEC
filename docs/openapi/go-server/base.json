@@ -37,6 +37,10 @@
       "description": "Native Go script staging, isolated geometry, immutable versions and Git compatibility"
     },
     {
+      "name": "notebooks",
+      "description": "Native Go notebook project inputs declared by the model wrapper"
+    },
+    {
       "name": "static",
       "description": "静态资源（直挂，不走 JSON 信封）"
     },

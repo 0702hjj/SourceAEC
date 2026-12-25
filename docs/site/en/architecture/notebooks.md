@@ -56,6 +56,35 @@ invalidation follows the SDK's code and dependency digests (the edited cell and 
 it run again) and the override path takes no part in it, so the wrapper keeps the source and the
 parameter consistent itself.
 
+## Notebook source API
+
+Clients can read and write the notebook sources a model declares, which is what editing
+cells and local modules needs:
+
+- `GET /api/v1/models/{id}/notebooks` returns the declared notebook sources with their
+  metadata: `path`, `sha256`, byte count and `content`, plus the adapter, the reuse
+  policy, where the declaration came from (`staging` or `script`), the project and the
+  declared skill-work root. `include=modules` adds the local `.py` modules of that root.
+- `PUT /api/v1/models/{id}/notebooks` accepts `{path, content, baseHash}` and writes the
+  new content back into the shared project input. `baseHash` is the SHA-256 of the current
+  content and a stale base returns 409; undeclared, out-of-root, missing and oversized
+  requests fail with distinct errors; the content limit is 256 KiB.
+
+The declaration comes from the staged wrapper first and from the current script otherwise,
+so an uncommitted wrapper edit changes the declaration the API reports. A declared file
+that the project inputs do not carry is an explicit error, not an empty file.
+
+The path boundary is the shared project input: a writable path must be a declared notebook
+or a local `.py` module of the declared skill-work root. That root is the common ancestor
+directory of the declared notebooks and never rises above the model's own
+`skill-work/<project>` root; the reserved `__marimo__` directories accept no writes.
+
+The write lands in the shared project input, so the next execution reads the new content
+and the other models of the same project read it too. This is not a model versioning
+mechanism: saving a model and archiving its inputs keep their existing semantics. A
+notebook source change does not alter the cache package identity, so the incremental
+adapter invalidates only the affected cells and the rest stay `cached`.
+
 ## Isolation and data flow
 
 ```mermaid

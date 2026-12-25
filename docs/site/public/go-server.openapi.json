@@ -37,6 +37,10 @@
       "description": "Native Go script staging, isolated geometry, immutable versions and Git compatibility"
     },
     {
+      "name": "notebooks",
+      "description": "Native Go notebook project inputs declared by the model wrapper"
+    },
+    {
       "name": "static",
       "description": "静态资源（直挂，不走 JSON 信封）"
     },
@@ -3236,6 +3240,177 @@
         }
       }
     },
+    "/api/v1/models/{id}/notebooks": {
+      "get": {
+        "summary": "读取声明的 notebook 源文件",
+        "description": "Go 原生编辑：读取当前包装脚本（暂存优先）声明的 notebook 项目输入及其元数据。include=modules 时附带声明根内的本地 .py 模块。只返回模型自己项目输入根内的文件。",
+        "operationId": "getApiV1ModelsIdNotebooks",
+        "tags": [
+          "notebooks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "模型 id",
+            "schema": {
+              "type": "string",
+              "pattern": "^m_[0-9a-f]{16}$"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "description": "取值 modules 时附带声明根内的本地模块",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "modules"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "enum": [
+                        0
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NotebookSource"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/EditingError400"
+          },
+          "404": {
+            "$ref": "#/components/responses/EditingError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/EditingError409"
+          },
+          "429": {
+            "$ref": "#/components/responses/EditingError429"
+          },
+          "502": {
+            "$ref": "#/components/responses/EditingError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/EditingError503"
+          },
+          "504": {
+            "$ref": "#/components/responses/EditingError504"
+          }
+        }
+      },
+      "put": {
+        "summary": "更新声明的 notebook 源文件",
+        "description": "Go 原生编辑：把新的源文本写回共享项目输入，baseHash 必须是当前内容的 SHA-256，不匹配返回 409。路径必须是已声明的 notebook，或声明的 skill-work 根内的本地 .py 模块；越界、未声明、缺失和超限分别返回明确错误。下一次执行读取新内容，增量适配器只失效受影响的 cell。",
+        "operationId": "putApiV1ModelsIdNotebooks",
+        "tags": [
+          "notebooks"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "模型 id",
+            "schema": {
+              "type": "string",
+              "pattern": "^m_[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "enum": [
+                        0
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NotebookUpdateResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/EditingError400"
+          },
+          "404": {
+            "$ref": "#/components/responses/EditingError404"
+          },
+          "409": {
+            "$ref": "#/components/responses/EditingError409"
+          },
+          "429": {
+            "$ref": "#/components/responses/EditingError429"
+          },
+          "502": {
+            "$ref": "#/components/responses/EditingError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/EditingError503"
+          },
+          "504": {
+            "$ref": "#/components/responses/EditingError504"
+          }
+        },
+        "requestBody": {
+          "description": "JSON body",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotebookUpdateBody"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{projectID}/{name}": {
       "get": {
         "summary": "读方案产物（plan.json / bim_supplement.json）",
@@ -6007,6 +6182,165 @@
             "type": "string",
             "pattern": "^[0-9a-f]{64}$",
             "description": "可选：缓存包代际摘要，仅在本次运行产生缓存包时给出。"
+          }
+        }
+      },
+      "NotebookFile": {
+        "type": "object",
+        "required": [
+          "path",
+          "sha256",
+          "bytes",
+          "content",
+          "declared"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "项目输入相对路径，位于模型自己的 skill-work 根内"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "捕获输入字节的 SHA-256"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "源字节数"
+          },
+          "content": {
+            "type": "string",
+            "description": "UTF-8 源文本"
+          },
+          "declared": {
+            "type": "boolean",
+            "description": "包装脚本是否显式声明该文件"
+          }
+        }
+      },
+      "NotebookSource": {
+        "type": "object",
+        "required": [
+          "modelId",
+          "adapter",
+          "reuse",
+          "origin",
+          "project",
+          "scope",
+          "notebooks"
+        ],
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "pattern": "^m_[0-9a-f]{16}$"
+          },
+          "adapter": {
+            "type": "string",
+            "enum": [
+              "simplecadapi-v1",
+              "simplecadapi-v2"
+            ],
+            "description": "声明的缓存适配器"
+          },
+          "reuse": {
+            "type": "string",
+            "enum": [
+              "never",
+              "declared"
+            ],
+            "description": "声明的缓存复用策略"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "staging",
+              "script"
+            ],
+            "description": "声明来自暂存脚本还是当前脚本"
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^p_[a-zA-Z0-9]+$",
+            "description": "模型所属项目；共享项目输入的作用域"
+          },
+          "scope": {
+            "type": "string",
+            "description": "声明的 skill-work 根；本地模块只能位于该根内"
+          },
+          "notebooks": {
+            "type": "array",
+            "description": "包装脚本声明的 notebook 源文件",
+            "items": {
+              "$ref": "#/components/schemas/NotebookFile"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "description": "声明根内的本地模块；仅在 include=modules 时返回",
+            "items": {
+              "$ref": "#/components/schemas/NotebookFile"
+            }
+          }
+        }
+      },
+      "NotebookUpdateBody": {
+        "type": "object",
+        "required": [
+          "path",
+          "content",
+          "baseHash"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "已声明的 notebook，或声明根内的本地 .py 模块"
+          },
+          "content": {
+            "type": "string",
+            "description": "新的 UTF-8 源文本，最多 256 KiB"
+          },
+          "baseHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "当前内容的 SHA-256；不匹配返回 409"
+          }
+        }
+      },
+      "NotebookUpdateResult": {
+        "type": "object",
+        "required": [
+          "modelId",
+          "path",
+          "sha256",
+          "bytes",
+          "declared",
+          "updated"
+        ],
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "pattern": "^m_[0-9a-f]{16}$"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "写入后内容的 SHA-256"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "declared": {
+            "type": "boolean",
+            "description": "包装脚本是否显式声明该文件"
+          },
+          "updated": {
+            "type": "boolean",
+            "description": "写入是否落到共享项目输入"
           }
         }
       },

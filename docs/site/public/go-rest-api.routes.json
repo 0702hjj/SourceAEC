@@ -192,6 +192,18 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/models/{id}/notebooks",
+      "handler": "h.notebookGet",
+      "file": "server/internal/api/notebooks.go"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/models/{id}/notebooks",
+      "handler": "h.notebookPut",
+      "file": "server/internal/api/notebooks.go"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/models/{id}/overrides",
       "handler": "h.listOverrides",
       "file": "server/internal/api/api.go"
@@ -311,18 +323,6 @@
       "file": "server/internal/api/api.go"
     },
     {
-      "method": "GET",
-      "path": "/api/v1/projects/{projectID}/{name}",
-      "handler": "h.getPlanFile",
-      "file": "server/internal/api/chat.go"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/v1/projects/{projectID}/{name}",
-      "handler": "h.putPlanFile",
-      "file": "server/internal/api/chat.go"
-    },
-    {
       "method": "POST",
       "path": "/api/v1/projects/{projectID}/deliver",
       "handler": "h.deliverPlan",
@@ -338,6 +338,18 @@
       "method": "GET",
       "path": "/api/v1/projects/{projectID}/plan_history/{base}/{target}/diff",
       "handler": "h.diffPlanHistory",
+      "file": "server/internal/api/chat.go"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/{projectID}/{name}",
+      "handler": "h.getPlanFile",
+      "file": "server/internal/api/chat.go"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/{projectID}/{name}",
+      "handler": "h.putPlanFile",
       "file": "server/internal/api/chat.go"
     },
     {

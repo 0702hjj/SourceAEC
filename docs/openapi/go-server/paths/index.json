@@ -31,6 +31,7 @@
   "/api/v1/models/{id}/script/staging/diff": "api-v1-models-id-script-staging-diff.json",
   "/api/v1/models/{id}/script/undo": "api-v1-models-id-script-undo.json",
   "/api/v1/models/{id}/scripts": "api-v1-models-id-scripts.json",
+  "/api/v1/models/{id}/notebooks": "api-v1-models-id-notebooks.json",
   "/api/v1/projects/{projectID}/{name}": "api-v1-projects-projectID-name.json",
   "/api/v1/projects/{projectID}/deliver": "api-v1-projects-projectID-deliver.json",
   "/api/v1/projects/{projectID}/plan_history": "api-v1-projects-projectID-plan_history.json",

@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "required": [
+    "modelId",
+    "path",
+    "sha256",
+    "bytes",
+    "declared",
+    "updated"
+  ],
+  "properties": {
+    "modelId": {
+      "type": "string",
+      "pattern": "^m_[0-9a-f]{16}$"
+    },
+    "path": {
+      "type": "string"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "写入后内容的 SHA-256"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "declared": {
+      "type": "boolean",
+      "description": "包装脚本是否显式声明该文件"
+    },
+    "updated": {
+      "type": "boolean",
+      "description": "写入是否落到共享项目输入"
+    }
+  }
+}

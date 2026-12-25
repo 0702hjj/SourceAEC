@@ -44,6 +44,8 @@ func writeEditErr(w http.ResponseWriter, err error) {
 			writeErr(w, http.StatusBadRequest, codeInvalidType, ee.Detail)
 		case http.StatusTooManyRequests, http.StatusServiceUnavailable:
 			writeErr(w, ee.Status, ee.Status*100, ee.Detail)
+		case http.StatusRequestEntityTooLarge:
+			writeErr(w, http.StatusRequestEntityTooLarge, codeTooLarge, ee.Detail)
 		case http.StatusGatewayTimeout:
 			writeErr(w, http.StatusGatewayTimeout, codeGatewayTimeout, ee.Detail)
 		default:

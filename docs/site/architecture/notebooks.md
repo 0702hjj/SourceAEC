@@ -57,6 +57,29 @@ cell 重算，其余 cell 保持 `cached`。如果包装脚本把参数写进 no
 失效改由 SDK 的代码/依赖摘要决定（改动的 cell 及其下游重算），override 路径不再参与，
 包装脚本要自己保证源码与参数一致。
 
+## 源文件读写 API
+
+前端可以直接读写模型声明的 notebook 源文件，用于编辑 cell 与本地模块：
+
+- `GET /api/v1/models/{id}/notebooks` 返回当前包装脚本声明的 notebook 源文件与元数据：
+  `path`、`sha256`、字节数、`content`，以及 `adapter`、`reuse`、声明来源
+  （`staging` 或 `script`）、项目与声明的 skill-work 根。`include=modules` 时附带
+  声明根内的本地 `.py` 模块。
+- `PUT /api/v1/models/{id}/notebooks` 接受 `{path, content, baseHash}`，把新内容写回
+  共享项目输入。`baseHash` 是当前内容的 SHA-256，不匹配返回 409；未声明、越界、
+  缺失和超限分别返回明确错误，内容上限 256 KiB。
+
+声明优先取暂存脚本，其次是当前脚本，所以未提交的包装脚本改动会改变 API 看到的声明。
+声明了但项目输入里没有的文件是明确错误，不是空文件。
+
+路径边界是共享项目输入的边界：可写路径必须是已声明的 notebook，或声明的 skill-work
+根内的本地 `.py` 模块。根是声明 notebook 的公共祖先目录，且不会高于模型自己的
+`skill-work/<project>` 根；保留的 `__marimo__` 目录不接受写入。
+
+写入直接落到共享项目输入，因此下一次执行读到新内容，同一项目下其他模型也会读到它；
+这不是模型版本机制，模型保存与归档 inputs 的语义不变。notebook 源码改动不改变缓存包的
+兼容身份，所以增量适配器只失效受影响的 cell，其余 cell 保持 `cached`。
+
 ## 隔离与数据流
 
 ```mermaid

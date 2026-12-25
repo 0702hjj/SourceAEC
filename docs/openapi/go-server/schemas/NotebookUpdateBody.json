@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "required": [
+    "path",
+    "content",
+    "baseHash"
+  ],
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "已声明的 notebook，或声明根内的本地 .py 模块"
+    },
+    "content": {
+      "type": "string",
+      "description": "新的 UTF-8 源文本，最多 256 KiB"
+    },
+    "baseHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "当前内容的 SHA-256；不匹配返回 409"
+    }
+  }
+}

@@ -204,7 +204,7 @@ func (s *Service) Do(ctx context.Context, method, path string, body []byte) (val
 	if method == "GET" && suffix == "git" {
 		return o.sourceGitState()
 	}
-	o.readOnly = method == "GET" && (suffix == "script" || suffix == "script/params" || suffix == "scripts" || suffix == "versions")
+	o.readOnly = method == "GET" && (suffix == "script" || suffix == "script/params" || suffix == "scripts" || suffix == "versions" || suffix == "notebooks")
 	if method == "GET" && (suffix == "scripts" || suffix == "versions") {
 		if err := o.prepareVersionRead(); err != nil {
 			return nil, err
@@ -281,6 +281,10 @@ func (o *operation) dispatch(method, path string, body []byte) (any, error) {
 		}
 		p, _, _, e := extractParams(*s.current())
 		return map[string]any{"modelId": o.model, "params": p}, e
+	case "GET notebooks":
+		return o.notebookList(s)
+	case "PUT notebooks":
+		return o.notebookUpdate(s, body)
 	case "PUT script":
 		return o.stage(s, body)
 	case "POST script/undo", "POST script/redo", "POST script/discard":

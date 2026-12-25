@@ -1,0 +1,65 @@
+{
+  "type": "object",
+  "required": [
+    "modelId",
+    "adapter",
+    "reuse",
+    "origin",
+    "project",
+    "scope",
+    "notebooks"
+  ],
+  "properties": {
+    "modelId": {
+      "type": "string",
+      "pattern": "^m_[0-9a-f]{16}$"
+    },
+    "adapter": {
+      "type": "string",
+      "enum": [
+        "simplecadapi-v1",
+        "simplecadapi-v2"
+      ],
+      "description": "声明的缓存适配器"
+    },
+    "reuse": {
+      "type": "string",
+      "enum": [
+        "never",
+        "declared"
+      ],
+      "description": "声明的缓存复用策略"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "staging",
+        "script"
+      ],
+      "description": "声明来自暂存脚本还是当前脚本"
+    },
+    "project": {
+      "type": "string",
+      "pattern": "^p_[a-zA-Z0-9]+$",
+      "description": "模型所属项目；共享项目输入的作用域"
+    },
+    "scope": {
+      "type": "string",
+      "description": "声明的 skill-work 根；本地模块只能位于该根内"
+    },
+    "notebooks": {
+      "type": "array",
+      "description": "包装脚本声明的 notebook 源文件",
+      "items": {
+        "$ref": "#/components/schemas/NotebookFile"
+      }
+    },
+    "modules": {
+      "type": "array",
+      "description": "声明根内的本地模块；仅在 include=modules 时返回",
+      "items": {
+        "$ref": "#/components/schemas/NotebookFile"
+      }
+    }
+  }
+}
