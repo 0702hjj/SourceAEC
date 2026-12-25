@@ -7,6 +7,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -80,6 +81,45 @@ func TestGetScriptLocateTool(t *testing.T) {
 	}
 }
 
+// TestGetScriptLocateToolIFCUsesGuidQuery IFC 模型的源映射按 GlobalId 建键——
+// locate 必须查 guid=（此前工具恒送 key=，IFC 定位永远查不到）。
+func TestGetScriptLocateToolIFCUsesGuidQuery(t *testing.T) {
+	deps, ifcFB, _, st := newToolFixture(t)
+	m := mustModel(t, st, "a.ifc", store.KindIFC)
+	out := invoke(t, DomainTools(deps), "get_script_locate", `{"modelId":"`+m.ID+`","key":"0AbC123"}`)
+	if !strings.Contains(out, "ok") {
+		t.Fatalf("locate 输出应含 fake 响应: %s", out)
+	}
+	last := ifcFB.last()
+	if last.method != http.MethodGet || last.path != "/models/"+m.ID+"/script/locate" {
+		t.Fatalf("后端收到 %s %s, want GET /models/%s/script/locate", last.method, last.path, m.ID)
+	}
+	if !strings.Contains(last.query, "guid=0AbC123") {
+		t.Fatalf("IFC locate 查询应含 guid=：query=%q", last.query)
+	}
+	if strings.Contains(last.query, "key=") {
+		t.Fatalf("IFC locate 查询不应送 key=：query=%q", last.query)
+	}
+}
+
+// TestGetScriptLocateToolDXCUsesKeyQuery DXF 模型按 XDATA 稳定 key 查——locate
+// 必须查 key=（与 IFC 分流）。
+func TestGetScriptLocateToolDXFUsesKeyQuery(t *testing.T) {
+	deps, _, cadFB, st := newToolFixture(t)
+	m := mustModel(t, st, "b.dxf", store.KindDXF)
+	out := invoke(t, DomainTools(deps), "get_script_locate", `{"modelId":"`+m.ID+`","key":"wall-1"}`)
+	if !strings.Contains(out, "ok") {
+		t.Fatalf("locate 输出应含 fake 响应: %s", out)
+	}
+	last := cadFB.last()
+	if !strings.Contains(last.query, "key=wall-1") {
+		t.Fatalf("DXF locate 查询应含 key=：query=%q", last.query)
+	}
+	if strings.Contains(last.query, "guid=") {
+		t.Fatalf("DXF locate 查询不应送 guid=：query=%q", last.query)
+	}
+}
+
 // TestEditScriptCallTool D1：标量改写（走 resolve → POST edit-call）。
 func TestEditScriptCallTool(t *testing.T) {
 	deps, ifcFB, _, st := newToolFixture(t)
@@ -95,6 +135,84 @@ func TestEditScriptCallTool(t *testing.T) {
 	defer ifcFB.mu.Unlock()
 	if len(ifcFB.reqs) == 0 || !strings.Contains(ifcFB.reqs[0].path, "/script/edit-call") {
 		t.Fatalf("edit-call 应调 POST /script/edit-call: %+v", ifcFB.reqs)
+	}
+}
+
+// TestEditScriptCallToolIFCSendsDesignKey IFC 模型的改写实参走 designKey 字段
+// （editing 服务按 kind 读对应字段；此前工具恒送 key=，IFC 改写 404）。
+func TestEditScriptCallToolIFCSendsDesignKey(t *testing.T) {
+	deps, ifcFB, _, st := newToolFixture(t)
+	m := mustModel(t, st, "a.ifc", store.KindIFC)
+	out := invoke(t, DomainTools(deps), "edit_script_call", `{"modelId":"`+m.ID+`","key":"0AbC123","argument":"length","value":20}`)
+	if !strings.Contains(out, "ok") {
+		t.Fatalf("edit-call 输出应含 fake 响应: %s", out)
+	}
+	last := ifcFB.last()
+	if last.method != http.MethodPost || last.path != "/models/"+m.ID+"/script/edit-call" {
+		t.Fatalf("后端收到 %s %s, want POST /models/%s/script/edit-call", last.method, last.path, m.ID)
+	}
+	var body map[string]any
+	if err := json.Unmarshal([]byte(last.body), &body); err != nil {
+		t.Fatalf("edit-call body 非 JSON: %s", last.body)
+	}
+	if body["designKey"] != "0AbC123" {
+		t.Fatalf("IFC edit-call body 应含 designKey：%s", last.body)
+	}
+	if body["argument"] != "length" || body["value"] != float64(20) {
+		t.Fatalf("edit-call body 参数丢失: %s", last.body)
+	}
+}
+
+// TestEditScriptCallToolDXFSendsKey DXF 模型的改写实参走 key 字段（与 IFC 分流）。
+func TestEditScriptCallToolDXFSendsKey(t *testing.T) {
+	deps, _, cadFB, st := newToolFixture(t)
+	m := mustModel(t, st, "b.dxf", store.KindDXF)
+	out := invoke(t, DomainTools(deps), "edit_script_call", `{"modelId":"`+m.ID+`","key":"0:line:1","argument":"length","value":20}`)
+	if !strings.Contains(out, "ok") {
+		t.Fatalf("edit-call 输出应含 fake 响应: %s", out)
+	}
+	last := cadFB.last()
+	var body map[string]any
+	if err := json.Unmarshal([]byte(last.body), &body); err != nil {
+		t.Fatalf("edit-call body 非 JSON: %s", last.body)
+	}
+	if body["key"] != "0:line:1" {
+		t.Fatalf("DXF edit-call body 应含 key：%s", last.body)
+	}
+	if _, ok := body["designKey"]; ok {
+		t.Fatalf("DXF edit-call body 不应含 designKey：%s", last.body)
+	}
+}
+
+// TestLocateRoutingHelpers 单测：kind → 查询参数名/请求体字段的映射。
+func TestLocateRoutingHelpers(t *testing.T) {
+	if got := locateQueryField(store.KindIFC); got != "guid" {
+		t.Fatalf("IFC 查询参数名 = %q, want guid", got)
+	}
+	if got := locateQueryField(store.KindDXF); got != "key" {
+		t.Fatalf("DXF 查询参数名 = %q, want key", got)
+	}
+	if got := locateQuery(store.KindIFC, "0AbC 1"); got != "guid=0AbC+1" {
+		t.Fatalf("locate 查询串 = %q", got)
+	}
+	body := locateEditCallBody(store.KindIFC, "0AbC", "length", json.RawMessage(`20`))
+	var m map[string]any
+	if err := json.Unmarshal(body, &m); err != nil {
+		t.Fatalf("edit-call body 非 JSON: %s", body)
+	}
+	if m["designKey"] != "0AbC" || m["argument"] != "length" || m["value"] != float64(20) {
+		t.Fatalf("IFC edit-call body = %s", body)
+	}
+	body = locateEditCallBody(store.KindDXF, "0:line:1", "length", json.RawMessage(`20`))
+	dxf := map[string]any{}
+	if err := json.Unmarshal(body, &dxf); err != nil {
+		t.Fatalf("edit-call body 非 JSON: %s", body)
+	}
+	if dxf["key"] != "0:line:1" {
+		t.Fatalf("DXF edit-call body = %s", body)
+	}
+	if _, ok := dxf["designKey"]; ok {
+		t.Fatalf("DXF edit-call body 不应含 designKey: %s", body)
 	}
 }
 

@@ -32,6 +32,7 @@ func newStringTool(name string, fn func(ctx context.Context) (string, error)) (t
 type recordedReq struct {
 	method string
 	path   string
+	query  string
 	body   string
 }
 
@@ -49,7 +50,7 @@ func newFakeBackend(t *testing.T, status int, body string) (*fakeBackend, *edits
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		fb.mu.Lock()
-		fb.reqs = append(fb.reqs, recordedReq{method: r.Method, path: r.URL.Path, body: string(b)})
+		fb.reqs = append(fb.reqs, recordedReq{method: r.Method, path: r.URL.Path, query: r.URL.RawQuery, body: string(b)})
 		fb.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(fb.status)

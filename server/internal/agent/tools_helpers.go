@@ -152,15 +152,15 @@ type deliverBuildingReq struct {
 	Building  json.RawMessage `json:"building" jsonschema:"required,description=building.json 内容（agent 组装：plan 形态整栋楼 + zones 记 modelId）"`
 }
 
-// locateReq 是调用点定位入参（XDATA key）。
+// locateReq 是调用点定位入参（选中构件 id：IFC=GlobalId，DXF=XDATA 稳定 key）。
 type locateReq struct {
-	Key     string `json:"key" jsonschema:"required,description=XDATA 稳定 key（如 0:line:1，从 render.json 实体选中获得）"`
+	Key     string `json:"key" jsonschema:"required,description=选中构件 id：IFC 模型传 GlobalId（如 0AbC…），DXF 模型传 XDATA 稳定 key（如 0:line:1，从 render.json 实体选中获得）"`
 	ModelID string `json:"modelId,omitempty" jsonschema:"description=目标模型 id（m_ 开头）；缺省取当前会话绑定模型"`
 }
 
 // editCallReq 是标量改写入参（value 为 JSON 标量）。
 type editCallReq struct {
-	Key      string          `json:"key" jsonschema:"required,description=XDATA 稳定 key"`
+	Key      string          `json:"key" jsonschema:"required,description=选中构件 id：IFC 模型传 GlobalId（送 designKey），DXF 模型传 XDATA 稳定 key（送 key）"`
 	Argument string          `json:"argument" jsonschema:"required,description=要改写的参数名"`
 	Value    json.RawMessage `json:"value" jsonschema:"required,description=新标量值（str/int/float/bool）"`
 	ModelID  string          `json:"modelId,omitempty" jsonschema:"description=目标模型 id（m_ 开头）；缺省取当前会话绑定模型"`
