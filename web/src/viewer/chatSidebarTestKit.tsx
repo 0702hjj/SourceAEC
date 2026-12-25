@@ -7,7 +7,7 @@
 import { beforeEach, afterEach, vi } from "vitest";
 import { render, screen, cleanup, act } from "@testing-library/react";
 import type { ChatSession } from "@/api/client";
-import { ChatSidebar } from "./ChatSidebar";
+import { ChatSidebar, type ChatSidebarProps } from "./ChatSidebar";
 
 // --- 可手动派发事件的 MockEventSource（替代浏览器 SSE 连接） ---
 export class MockEventSource {
@@ -43,9 +43,15 @@ export function emit(es: MockEventSource, type: string, data: unknown) {
 // --- store mock：chatOpen 常开，setChatOpen/flagPendingModelReload 可断言 ---
 // 注：不能用 vi.hoisted（vitest 不允许导出 hoisted 变量）；factory 经嵌套箭头
 // 惰性读取 storeState，mock 注册早于本模块体执行也无 TDZ 问题。
+// selectedId 是「界面当前选中」的来源：用例在 render 前写 storeState.selectedId
+// 即可模拟选中（mock 非响应式，写后需重新 render）。
 export const storeState = {
   chatOpen: true,
+  selectedId: null as string | null,
   setChatOpen: vi.fn(),
+  setSelected: vi.fn((id: string | null) => {
+    storeState.selectedId = id;
+  }),
   flagPendingModelReload: vi.fn(),
   flagStagedPreview: vi.fn(),
 };
@@ -80,8 +86,9 @@ export function lastES(): MockEventSource {
 }
 
 // 渲染并等历史回填完成（空历史 → 欢迎语），再开始派 SSE 事件，避免与初始 fetch 竞态
-export async function renderSidebar() {
-  const view = render(<ChatSidebar session={session} />);
+// props：可选的模型上下文（modelId/modelKind/viewer）——选中上下文场景用它
+export async function renderSidebar(props?: Omit<ChatSidebarProps, "session">) {
+  const view = render(<ChatSidebar session={session} {...props} />);
   await screen.findByText(/已绑定当前项目/);
   rerenderSidebarRef.current = view.rerender;
   return lastES();
@@ -100,6 +107,7 @@ export function setupChatSidebarSuite() {
     cleanup();
     MockEventSource.instances = [];
     storeState.chatOpen = true;
+    storeState.selectedId = null;
     vi.stubGlobal("EventSource", MockEventSource);
     vi.stubGlobal("fetch", makeFetch());
     const store: Record<string, string> = {};

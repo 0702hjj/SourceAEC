@@ -10,16 +10,30 @@ import { useEffect, useRef, useState } from "react";
 import { postChatMessage, abortChatSession, answerChatQuestion, type ChatSession } from "@/api/client";
 import { useViewerStore } from "./store";
 import { useChatStream } from "./useChatStream";
+import { buildChatSelection, shortEntityId, type ChatViewer } from "./chatSelection";
 import { MarkdownBubble, ReasoningBlock, SubagentPanel, ToolCard } from "./ChatSidebarParts";
 import "./ChatSidebar.css";
 
-export function ChatSidebar({ session }: { session: ChatSession }) {
+export interface ChatSidebarProps {
+  session: ChatSession;
+  /** 当前模型 id：与 modelKind 同时给出才可能把当前选中作为上下文附带给 agent。 */
+  modelId?: string;
+  /** 当前模型类别（ifc|dxf）。 */
+  modelKind?: "ifc" | "dxf";
+  /** 当前渲染引擎（xeokit|webifc|dxf）：决定 entityId 的语义。 */
+  viewer?: ChatViewer;
+}
+
+export function ChatSidebar({ session, modelId, modelKind, viewer }: ChatSidebarProps) {
   const chatOpen = useViewerStore((s) => s.chatOpen);
   const setChatOpen = useViewerStore((s) => s.setChatOpen);
+  const selectedId = useViewerStore((s) => s.selectedId);
   const { messages, setMessages, subagents, busy, setBusy, connLost, question, setQuestion } = useChatStream(session);
   const [input, setInput] = useState("");
   const [answer, setAnswer] = useState("");
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  // 当前选中 → 可选界面上下文（缺选中或缺模型 props 时为 undefined，请求体不变）
+  const selection = buildChatSelection({ selectedId, modelId, modelKind, viewer });
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -51,7 +65,8 @@ export function ChatSidebar({ session }: { session: ChatSession }) {
     setBusy(true);
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", kind: "text", text }]);
     try {
-      await postChatMessage(session.chatSessionId, text);
+      // 有当前选中时附带 selection（可选界面上下文）；否则 body 只有 text。
+      await postChatMessage(session.chatSessionId, text, selection);
     } catch (e) {
       setBusy(false);
       setMessages((prev) => [
@@ -99,6 +114,19 @@ export function ChatSidebar({ session }: { session: ChatSession }) {
         {busy && <div className="chat-msg chat-msg-assistant"><div className="chat-typing">AI 正在工作…</div></div>}
         <div ref={bottomRef} />
       </div>
+      {selectedId && (
+        <div
+          className="chat-selection"
+          data-testid="chat-selection-context"
+          title={
+            `当前选中构件：${selectedId}` +
+            (selection ? `（${selection.kind}${selection.viewer ? " · " + selection.viewer : ""}，随消息作为可选界面上下文附带）` : "")
+          }
+        >
+          <span className="chat-selection-tag">已选中</span>
+          <span className="chat-selection-id">{shortEntityId(selectedId)}</span>
+        </div>
+      )}
       <div className="chat-inputbar">
         {question ? (
           <>

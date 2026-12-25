@@ -87,11 +87,22 @@ export interface ChatProjectDetail {
 export function getChatProjectDetail(projectId: string) {
   return request<ChatProjectDetail>(`/api/v1/chat/projects/${projectId}`);
 }
-export function postChatMessage(cid: string, text: string) {
+/**
+ * 对话消息的可选「界面当前选中」上下文（后端 ChatSelection 契约）。
+ * viewer 缺省时后端按「id 语义不确定」处理；kind 取模型类别（ifc|dxf）。
+ */
+export interface ChatSelection {
+  modelId: string;
+  kind: "ifc" | "dxf";
+  viewer?: "xeokit" | "webifc" | "dxf";
+  entityId: string;
+}
+export function postChatMessage(cid: string, text: string, selection?: ChatSelection) {
   return request<{ accepted: boolean }>(`/api/v1/chat/sessions/${cid}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    // 不带 selection 时 body 只有 text——与既有请求逐字一致。
+    body: JSON.stringify(selection ? { text, selection } : { text }),
   });
 }
 export interface ChatPart {

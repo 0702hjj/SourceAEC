@@ -53,6 +53,8 @@ DXF 模型走 Canvas 二维画布，图层颜色和线型按 DXF 原语义渲染
 
 项目会话右侧是可折叠的 AI 对话栏。用自然语言描述需求，agent 就开始建模。消息流里有文本、推理过程和工具调用卡片，ifc-agent 和 cad-agent 的输出分组展示。agent 中途向你提问时，弹框回答即可继续。试运行成功后画布上能直接看到中间结果，详见[编辑工作流](/guide/editing)。
 
+对话会附带当前选中的构件作为可选界面上下文（取消选中即可不带），agent 据此定位构件。请求里的可选字段见[对话 API](/reference/api-chat)。
+
 ## 相关 API
 
 项目、会话、模型和 Issue 的接口契约见[模型与审查 API](/reference/api-model)与[对话 API](/reference/api-chat)。

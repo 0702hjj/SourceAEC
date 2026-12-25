@@ -48,6 +48,24 @@ export default function ViewerPage() {
   const clearModelCreated = useViewerStore((s) => s.clearModelCreated);
   const navigate = useNavigate();
   const [stagedBanner, setStagedBanner] = useState(false);
+  // IFC 渲染引擎开关（用户级偏好，默认 xeokit）：webifc 为 web-ifc+three 并存
+  // 渐进路线（W-0044）。dxf 不参与切换。
+  const [engine, setEngine] = useState<ViewerEngine>(readEngine);
+  const switchEngine = (next: ViewerEngine) => {
+    localStorage.setItem(ENGINE_KEY, next);
+    setEngine(next);
+  };
+  const setSelected = useViewerStore((s) => s.setSelected);
+
+  // 选中上下文防串模型/引擎：换模型后旧选中属于别的模型；换 IFC 引擎后
+  // entityId 语义变了（xeokit=GlobalId ↔ web-ifc=expressID）——两种情况都清空
+  // store 的 selectedId，避免旧选中被当作新上下文附带给 agent。
+  useEffect(() => {
+    setSelected(null);
+  }, [id, setSelected]);
+  useEffect(() => {
+    setSelected(null);
+  }, [engine, setSelected]);
 
   // 模型状态轮询：converting→ready 自动重载查看器（AI commit 后走这条路刷新）
   useEffect(() => {
@@ -127,13 +145,6 @@ export default function ViewerPage() {
     const qs = projectId ? `?project=${encodeURIComponent(projectId)}` : "";
     navigate(`/view/${target}${qs}`, { replace: true });
   }, [modelCreated, id, projectId, navigate, clearModelCreated]);
-
-  // IFC 引擎切换（key 变化触发查看器整树重挂载，与 reloadKey 同机制）
-  const [engine, setEngine] = useState<ViewerEngine>(readEngine);
-  const switchEngine = (next: ViewerEngine) => {
-    localStorage.setItem(ENGINE_KEY, next);
-    setEngine(next);
-  };
 
   // AI 中间结果预览（viewer.staged → stagedPreview，nonce 保证连续事件都触发）：
   // - dxf：render.json 直挂，快 → 自动 reloadKey+1
@@ -215,7 +226,14 @@ export default function ViewerPage() {
           <DesignPanel modelId={id} />
         </ViewerProvider>
       )}
-      {session && <ChatSidebar session={session} />}
+      {session && (
+        <ChatSidebar
+          session={session}
+          modelId={id}
+          modelKind={kind ?? undefined}
+          viewer={kind === "dxf" ? "dxf" : engine}
+        />
+      )}
     </div>
   );
 }

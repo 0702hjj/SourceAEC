@@ -22,5 +22,6 @@ Create a review issue with an entity, comment, camera and optional screenshot. I
 Pins restore the saved view. Change history records field-level old/new values.
 Chat streams text and tool cards, asks questions and announces intermediate/committed model updates.
 DXF and web-ifc refresh intermediate results directly; xeokit offers an explicit preview reload.
+Chat messages carry the current selection as optional interface context; deselect to send without it. See the [chat API](/en/reference/api-chat).
 
 See [editing](/en/guide/editing), [model API](/en/reference/api-model) and [chat/SSE](/en/reference/api-chat).

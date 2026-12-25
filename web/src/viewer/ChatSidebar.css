@@ -67,6 +67,20 @@
   font-size: 12.5px; padding: 6px 12px; text-align: center;
 }
 
+/* 当前选中提示：随消息附带给 agent 的可选界面上下文（独立成行，不挤压输入框） */
+.chat-selection {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-top: 1px solid #2a2f3a;
+  background: #12151c; color: #9ca3af; font-size: 12px;
+  white-space: nowrap; overflow: hidden;
+}
+.chat-selection + .chat-inputbar { border-top: none; }
+.chat-selection-tag { color: #6b7280; flex: none; }
+.chat-selection-id {
+  color: #93c5fd; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: hidden; text-overflow: ellipsis;
+}
+
 /* 左边缘拖拽条（调整侧边栏宽度，宽度持久化 localStorage） */
 .chat-resizer { position: absolute; top: 0; left: -3px; bottom: 0; width: 6px; cursor: col-resize; z-index: 31; }
 .chat-resizer:hover, .chat-resizer:active { background: rgba(96, 165, 250, 0.4); }
