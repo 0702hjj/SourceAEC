@@ -16,4 +16,5 @@ Run the stdio bridge from `server` with `go run ./cmd/sourceaec-mcp`; configure 
 | workflow_control | Cancel/resume with frozen definitions/completed checkpoints |
 
 MCP does not bypass gateway authentication/storage boundaries. Geometry always enters the sandbox.
+Chat messages may carry an optional `selection` (the currently selected element): the agent receives it as optional UI context and locates the script by viewer semantics — GlobalId for IFC, XDATA key for DXF. It is context, not a user instruction.
 See [skills](/en/integrations/skills), [editing API](/en/reference/edit-api) and [durable workflows](/en/reference/workflows).

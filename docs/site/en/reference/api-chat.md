@@ -18,7 +18,7 @@ Download required results before replacing a project/pipeline.
 | --- | --- |
 | GET `/api/v1/chat/sessions` | Session list, including chatSessionId, legacy opencodeSessionId, modelId/projectId/title/createdAt |
 | POST `/api/v1/chat/sessions` | Create/reuse by title/projectId; one session per project; legacy title/modelId remains |
-| POST `/api/v1/chat/sessions/{cid}/messages` | Send text; asynchronous accepted=true |
+| POST `/api/v1/chat/sessions/{cid}/messages` | Send text; asynchronous accepted=true. Optional `selection` carries the currently selected element (modelId/kind/viewer/entityId) as optional UI context — not a user instruction; model sessions require selection.modelId to match the bound model, otherwise 400 |
 | GET `/api/v1/chat/sessions/{cid}/messages` | History; clients deduplicate by message ID |
 | GET `/api/v1/chat/sessions/{cid}/events` | SSE stream |
 | POST `/api/v1/chat/sessions/{cid}/answer` | interruptId/answer resumes the agent |

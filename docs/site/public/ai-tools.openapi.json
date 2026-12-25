@@ -2639,6 +2639,48 @@
           "text": {
             "type": "string",
             "minLength": 1
+          },
+          "selection": {
+            "$ref": "#/components/schemas/ChatSelection",
+            "description": "可选的「界面当前选中」上下文；缺省时消息处理与既有行为一致"
+          }
+        }
+      },
+      "ChatSelection": {
+        "type": "object",
+        "required": [
+          "modelId",
+          "kind",
+          "entityId"
+        ],
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "pattern": "^m_[0-9a-f]{16}$",
+            "description": "选中构件所属模型 id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ifc",
+              "dxf"
+            ],
+            "description": "模型类别"
+          },
+          "viewer": {
+            "type": "string",
+            "enum": [
+              "xeokit",
+              "webifc",
+              "dxf"
+            ],
+            "description": "前端渲染引擎；省略表示未知。xeokit/dxf 的 entityId 可作脚本定位 id，webifc 的 entityId 是 expressID、不保证是 GlobalId"
+          },
+          "entityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "选中构件 id（不含控制字符）"
           }
         }
       },

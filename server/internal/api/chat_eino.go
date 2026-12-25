@@ -38,10 +38,23 @@ func (h *ChatHandler) postMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	var body struct {
 		Text string `json:"text"`
+		// Selection 是可选的「界面当前选中」上下文（前端当前选中构件）。
+		Selection *chatSelection `json:"selection"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Text == "" {
 		writeErr(w, http.StatusBadRequest, codeInvalidType, "text required")
 		return
+	}
+	// 可选 selection：格式与会话一致性在 verify* 层判定，非法即 400。
+	if body.Selection != nil {
+		if err := verifyChatSelection(body.Selection); err != nil {
+			writeErr(w, http.StatusBadRequest, codeInvalidType, "invalid selection: "+err.Error())
+			return
+		}
+		if err := verifyChatSelectionSession(cs, body.Selection); err != nil {
+			writeErr(w, http.StatusBadRequest, codeInvalidType, err.Error())
+			return
+		}
 	}
 	ag := h.agentForSession(cs)
 	if ag == nil {
@@ -49,6 +62,8 @@ func (h *ChatHandler) postMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	text := body.Text
+	// 界面当前选中（可选上下文行；缺省时既有 prompt 文本不变）。
+	selLine := chatSelectionLine(body.Selection)
 	// 系统上下文：项目会话（ProjectID 绑）基于项目（含 kind 路由提示）；
 	// 模型会话（ModelID）保持现状。
 	if cs.ProjectID != "" {
@@ -58,6 +73,9 @@ func (h *ChatHandler) postMessage(w http.ResponseWriter, r *http.Request) {
 		}
 		sys := fmt.Sprintf("当前会话绑定项目 %s（项目类型：%s）。本会话 chatSessionId：%s。%s方案产物可经 get_project_plans 读取；项目下模型经 get_project_models 查看。%s",
 			cs.ProjectID, h.projectKindLabel(cs.ProjectID), cs.ID, kindHint, h.projectBoundModelHint(cs.ProjectID))
+		if selLine != "" {
+			sys += "\n" + selLine
+		}
 		text = "[系统上下文] " + sys + "\n\n[用户需求] " + body.Text
 	} else if cs.ModelID != "" {
 		sys := fmt.Sprintf("当前会话绑定模型文件 data/uploads/%s.ifc（改它即改该模型；若是从零构建需求，该文件初始为骨架，直接在其上建造）。本会话 chatSessionId：%s。",
@@ -66,7 +84,13 @@ func (h *ChatHandler) postMessage(w http.ResponseWriter, r *http.Request) {
 		if dc := h.scriptDiffContext(r.Context(), cs.ModelID); dc != "" {
 			sys += "\n" + dc
 		}
+		if selLine != "" {
+			sys += "\n" + selLine
+		}
 		text = "[系统上下文] " + sys + "\n\n[用户需求] " + body.Text
+	} else if selLine != "" {
+		// 未绑定模型/项目的会话：仍带上选中上下文（仅此一段系统上下文）。
+		text = "[系统上下文] " + selLine + "\n\n[用户需求] " + body.Text
 	}
 	ctx, cancel := context.WithCancel(h.rootCtx()) // W-0061 S1：挂生命期根，停机可取消
 	events, err := ag.Run(ctx, cs.AgentID, text)

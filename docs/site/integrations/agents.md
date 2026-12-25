@@ -20,6 +20,9 @@ Go stdio MCP：`go run ./cmd/sourceaec-mcp`（从 server 目录执行）。
 MCP 不直接连接持久化存储，也不启动 Python 服务。
 模型源码与普通业务文件分离，生成几何必须经沙箱。
 
+聊天接口可带可选的 `selection`（前端当前选中构件）：agent 会把它当作界面上下文，
+并按 viewer 语义定位脚本——IFC 走 GlobalId、DXF 走 XDATA key。它是可选上下文，不是用户指令。
+
 [skills](/integrations/skills)、[编辑 API](/reference/edit-api)。
 
 持久工作流参数与至少一次几何执行语义见[工作流 API](/reference/workflows)。

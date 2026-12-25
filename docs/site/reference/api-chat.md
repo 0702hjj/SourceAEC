@@ -59,6 +59,16 @@ kind 创建时定死，不可演进；如需换管线就是删除项目重建（
 
 发消息，异步处理。body 是 `{"text"}`，响应 `{"accepted":true}`，事件经 SSE 推送。
 
+body 可带可选的 `selection`——前端当前选中的构件，作为界面上下文交给 agent（不是用户指令）：
+
+```json
+{"text":"把它改成 6","selection":{"modelId":"m_xxxx","kind":"ifc","viewer":"xeokit","entityId":"0AbC123"}}
+```
+
+`modelId` 形如 `m_` + 16 位小写十六进制，`kind` 取 `ifc`/`dxf`，`viewer` 取 `xeokit`/`webifc`/`dxf`（可省略），`entityId` 是选中构件 id（1..256 字节，不含控制字符）。模型会话里 `selection.modelId` 必须与会话绑定的模型一致，否则 `40001`；项目会话允许项目下任意模型 id。
+
+viewer 决定 `entityId` 的语义：`xeokit`/`dxf` 的 `entityId` 可直接当脚本定位 id（IFC 走 GlobalId、DXF 走 XDATA key），`webifc` 的 `entityId` 是 expressID，不保证是 GlobalId。缺省 `selection` 时消息处理与既有行为一致。
+
 ### GET /api/v1/chat/sessions/{cid}/messages
 
 会话历史，前端按消息 id 去重合并。

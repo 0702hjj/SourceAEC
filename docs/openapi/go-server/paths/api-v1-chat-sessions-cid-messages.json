@@ -144,7 +144,7 @@
       }
     },
     "requestBody": {
-      "description": "JSON body，text 必填非空",
+      "description": "JSON body，text 必填非空；selection 可选（前端当前选中构件）",
       "required": true,
       "content": {
         "application/json": {

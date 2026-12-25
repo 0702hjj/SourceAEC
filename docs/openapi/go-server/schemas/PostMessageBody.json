@@ -7,6 +7,10 @@
     "text": {
       "type": "string",
       "minLength": 1
+    },
+    "selection": {
+      "$ref": "#/components/schemas/ChatSelection",
+      "description": "可选的「界面当前选中」上下文；缺省时消息处理与既有行为一致"
     }
   }
 }

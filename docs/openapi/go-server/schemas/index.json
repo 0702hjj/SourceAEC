@@ -18,6 +18,7 @@
   "Project": "Project.json",
   "CreateSessionBody": "CreateSessionBody.json",
   "PostMessageBody": "PostMessageBody.json",
+  "ChatSelection": "ChatSelection.json",
   "ScriptStatus": "ScriptStatus.json",
   "StageScriptBody": "StageScriptBody.json",
   "ScriptState": "ScriptState.json",

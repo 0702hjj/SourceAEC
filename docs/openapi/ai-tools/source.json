@@ -42,6 +42,7 @@
     "Project",
     "CreateSessionBody",
     "PostMessageBody",
+    "ChatSelection",
     "ScriptStatus",
     "StageScriptBody",
     "ScriptState",
