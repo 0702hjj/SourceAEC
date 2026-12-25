@@ -172,9 +172,11 @@ func (o *operation) run(s *staging, path string, body []byte) (any, error) {
 		return nil, e
 	}
 	result := map[string]any{"modelId": o.model}
-	if path == "script/run" || path == "script/save" {
+	if path == "script/run" || path == "script/save" || path == "script/rollback" {
 		// The notebook summary mirrors the build manifest: clients and agents
 		// see the adapter, cache status and cell counts of this execution.
+		// A rollback replays the version script, so it reports the cache state
+		// of that replay instead of leaving the previous summary in place.
 		if e := applyNotebookSummary(result, product); e != nil {
 			return nil, e
 		}

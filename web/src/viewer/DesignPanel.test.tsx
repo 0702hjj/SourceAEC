@@ -1,100 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 0702hjj
 
+// DesignPanel：参数表单 / 暂存状态机 / 脚本编辑器 / diff / 定位 / 回滚 / 降级态。
+// notebook 缓存摘要场景见 DesignPanel.notebook.test.tsx。
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor, act } from "@testing-library/react";
 import { useViewerStore } from "./store";
-
-const api = vi.hoisted(() => ({
-  fetchScript: vi.fn(),
-  fetchScriptParams: vi.fn(),
-  fetchScriptVersions: vi.fn(),
-  stageScript: vi.fn(),
-  stageScriptParams: vi.fn(),
-  scriptUndo: vi.fn(),
-  scriptRedo: vi.fn(),
-  discardScript: vi.fn(),
-  runScript: vi.fn(),
-  saveScript: vi.fn(),
-  rollbackScript: vi.fn(),
-  postScriptDiff: vi.fn(),
-  fetchStagingDiff: vi.fn(),
-}));
-vi.mock("@/api/client", () => api);
+import {
+  api,
+  bindStoreReset,
+  params,
+  scriptState,
+  scriptText,
+  setup,
+  setupDesignPanelSuite,
+} from "./designPanelTestKit";
 
 import { DesignPanel } from "./DesignPanel";
 
-const scriptText = 'PARAMS = {\n    "wall_t": 0.2,\n}\n';
-const scriptState = {
-  modelId: "m_1",
-  script: scriptText,
-  staged: 2,
-  canUndo: true,
-  canRedo: false,
-  maxSteps: 10,
-};
-const params = {
-  wall_t: 0.2,
-  name: "demo",
-  flat: true,
-  axis: [0, 0],
-  frame: { storeys: 2 },
-};
-const versions = {
-  modelId: "m_1",
-  scripts: [
-    { version: "v1", createdAt: "t1", note: "" },
-    { version: "v2", createdAt: "t2", note: "n2" },
-  ],
-  versions: [{ version: "v1", createdAt: "t1" }],
-};
-const stagingDiff = {
-  from: 1,
-  to: 2,
-  text_diff: "--- step1\n+++ step2\n-wall_t = 0.2\n+wall_t = 0.3\n",
-  params_changes: [{ key: "wall_t", action: "modified", old: 0.2, new: 0.3 }],
-  stats: { added: 1, removed: 1 },
-};
-const bigDiff = {
-  base: "v1",
-  target: "v2",
-  engine: "script",
-  text_diff: "@@ v1 -> v2 @@\n",
-  params_changes: [{ key: "name", action: "modified", old: "a", new: "b" }],
-  stats: { added: 1, removed: 0 },
-};
-
-function setup(opts?: {
-  state?: unknown;
-  params?: unknown;
-  versions?: unknown;
-  scriptError?: Error;
-  paramsError?: Error;
-}) {
-  vi.clearAllMocks();
-  useViewerStore.setState({ pendingModelReload: false, scriptJump: null });
-  if (opts?.scriptError) api.fetchScript.mockRejectedValue(opts.scriptError);
-  else api.fetchScript.mockResolvedValue(opts?.state ?? scriptState);
-  if (opts?.paramsError) api.fetchScriptParams.mockRejectedValue(opts.paramsError);
-  else api.fetchScriptParams.mockResolvedValue({ modelId: "m_1", params: opts?.params ?? params });
-  api.fetchScriptVersions.mockResolvedValue(opts?.versions ?? versions);
-  api.stageScriptParams.mockResolvedValue({ modelId: "m_1", staged: 3, canUndo: true, canRedo: false });
-  api.stageScript.mockResolvedValue({ modelId: "m_1", staged: 3, canUndo: true, canRedo: false });
-  api.scriptUndo.mockResolvedValue({ modelId: "m_1", script: scriptText, canRedo: true });
-  api.scriptRedo.mockResolvedValue({ modelId: "m_1", script: scriptText, canUndo: true });
-  api.discardScript.mockResolvedValue({ modelId: "m_1", discarded: 2, script: scriptText });
-  api.runScript.mockResolvedValue({ modelId: "m_1", ok: true });
-  api.saveScript.mockResolvedValue({ modelId: "m_1", version: "v3", staged: 0 });
-  api.rollbackScript.mockResolvedValue({ modelId: "m_1", version: "v1", script: scriptText });
-  api.postScriptDiff.mockResolvedValue(bigDiff);
-  api.fetchStagingDiff.mockResolvedValue(stagingDiff);
-}
-
-beforeEach(() => {
-  Element.prototype.scrollIntoView = vi.fn();
-  setup();
-});
-afterEach(cleanup);
+bindStoreReset(() => useViewerStore.setState({ pendingModelReload: false, scriptJump: null }));
+setupDesignPanelSuite();
 
 describe("DesignPanel PARAMS 表单", () => {
   it("renders PARAMS fields by value type (number/string/boolean/json/nested)", async () => {
@@ -398,53 +323,6 @@ describe("DesignPanel 回滚到版本", () => {
     fireEvent.click(screen.getByTestId("rollback-v1"));
     expect(await screen.findByText(/version not found/)).toBeTruthy();
     expect(useViewerStore.getState().pendingModelReload).toBe(false);
-  });
-});
-
-describe("DesignPanel notebook 缓存摘要", () => {
-  const notebook = {
-    adapter: "simplecadapi-v2",
-    policy: "simplecadapi-v1",
-    status: "restored",
-    cells: { ran: 1, cached: 2, skipped: 0 },
-    notebooks: [
-      {
-        path: "skill-work/part.py",
-        sha256: "a".repeat(64),
-        definition: `sha256:${"b".repeat(64)}`,
-      },
-    ],
-    reportHash: "c".repeat(64),
-  };
-
-  it("试跑结果带 notebook 摘要时显示适配器与 cell 计数", async () => {
-    api.runScript.mockResolvedValue({ modelId: "m_1", ok: true, notebook });
-    render(<DesignPanel modelId="m_1" />);
-    await screen.findByText("暂存 2/10");
-    expect(screen.queryByTestId("notebook-summary")).toBeNull();
-
-    fireEvent.click(screen.getByText("试跑"));
-    const row = await screen.findByTestId("notebook-summary");
-    expect(row.textContent).toContain("simplecadapi-v2");
-    expect(row.textContent).toContain("restored");
-    // 显示的是本次运行的适配器，不是缓存包格式策略
-    expect(row.textContent).not.toContain("simplecadapi-v1");
-    expect(screen.getByText(/缓存命中 2 · 重跑 1 · 跳过 0/)).toBeTruthy();
-  });
-
-  it("保存大版本的结果摘要同样显示；没有摘要的执行清空该行", async () => {
-    api.saveScript.mockResolvedValue({ modelId: "m_1", version: "v3", staged: 0, notebook });
-    render(<DesignPanel modelId="m_1" />);
-    await screen.findByText("暂存 2/10");
-
-    fireEvent.click(screen.getByText("保存大版本"));
-    expect(await screen.findByTestId("notebook-summary")).toBeTruthy();
-
-    // 下一次执行没有 notebook 摘要 → 清空缓存行
-    api.runScript.mockResolvedValue({ modelId: "m_1", ok: true });
-    await waitFor(() => expect((screen.getByText("试跑") as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByText("试跑"));
-    await waitFor(() => expect(screen.queryByTestId("notebook-summary")).toBeNull());
   });
 });
 

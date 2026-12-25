@@ -109,14 +109,23 @@ v2 的兼容身份只含适配器、环境内容摘要和声明的 notebook 路�
 `restored` 仅表示恢复了缓存包，实际命中数以 SDK 的 `cached` 计数为准；
 `missing`、`incompatible`、`corrupt`、`unavailable` 或 `disabled` 解释冷执行原因。
 
-`POST /api/v1/models/{id}/script/run` 与 `POST /api/v1/models/{id}/script/save` 的响应
+`POST /api/v1/models/{id}/script/run`、`POST /api/v1/models/{id}/script/save` 与
+`POST /api/v1/models/{id}/script/rollback` 的响应
 在本次执行产生 notebook 报告时附带可选的 `notebook` 字段，内容与构建记录里的
 `notebook` 对象一致：适配器、缓存状态、cell 计数（`ran`/`cached`/`skipped`）、
 声明 notebook 的路径与源/definition 摘要、报告摘要；产生缓存包时还带兼容与代际身份。
+回滚会重放该版本脚本，因此摘要反映这次回滚执行，而不是上一次执行的缓存状态。
 未使用 notebook 的产品不返回该字段。
 
 报告是受校验的执行输出，不是工程合规或任意脚本副作用的认证。
 损坏或缺失缓存执行完整脚本；不得跳过必需工作。
+
+## 缓存的成本与收益
+
+缓存利用 cell 级复用来减少几何计算，不是通用的加速保证：恢复缓存包仍要付出
+反序列化、验签与包传输的开销。cell 很小或计算很便宜时，这部分开销可能抵消甚至
+超过省下的几何计算，整体耗时未必更短，缓存命中数多也不等于更快。收益取决于模型
+的实际形状，应在真实模型上测量后再决定是否启用，不要用合成样例的结论推断。
 
 ## 生命周期与资源
 

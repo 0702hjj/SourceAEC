@@ -29,6 +29,7 @@ import {
 import type {
   NotebookCacheSummary,
   ScriptDiffResponse,
+  ScriptRollbackResult,
   ScriptSaveResult,
   ScriptRunResult,
   ScriptState,
@@ -43,8 +44,10 @@ function fmtVal(v: unknown): string {
   return v === undefined ? "（空）" : JSON.stringify(v);
 }
 
-// 试跑/保存的响应里带 notebook 摘要；没有摘要说明这次执行没用 notebook。
-function notebookSummaryOf(result: ScriptRunResult | ScriptSaveResult): NotebookCacheSummary | null {
+// 试跑/保存/回滚的响应里带 notebook 摘要；没有摘要说明这次执行没用 notebook。
+function notebookSummaryOf(
+  result: ScriptRunResult | ScriptSaveResult | ScriptRollbackResult,
+): NotebookCacheSummary | null {
   return result.notebook ?? null;
 }
 
@@ -83,6 +86,10 @@ export function DesignPanel({ modelId }: { modelId: string }) {
   const gutterRef = useRef<HTMLPreElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fieldRefs = useRef<Record<string, HTMLLabelElement | null>>({});
+  // 当前模型：执行结果返回时若模型已切换，就不再写入缓存摘要，
+  // 否则切换模型后仍会显示上一个模型的结果。
+  const modelRef = useRef(modelId);
+  modelRef.current = modelId;
 
   const scriptJump = useViewerStore((s) => s.scriptJump);
   const clearScriptJump = useViewerStore((s) => s.clearScriptJump);
@@ -113,6 +120,12 @@ export function DesignPanel({ modelId }: { modelId: string }) {
   useEffect(() => {
     refresh().catch(() => setNoScript(true));
   }, [refresh]);
+
+  // 切换模型：缓存摘要属于上一个模型的执行结果，必须清空，
+  // 否则面板会显示别的模型的缓存命中数。
+  useEffect(() => {
+    setNotebookCache(null);
+  }, [modelId]);
 
   useEffect(() => {
     const changed = () => { refresh().catch(() => {}); };
@@ -184,11 +197,13 @@ export function DesignPanel({ modelId }: { modelId: string }) {
     }
   };
 
-  // 试跑/保存都是一次执行：结果里的 notebook 摘要决定缓存行的显示，
+  // 试跑/保存/回滚都是一次执行：结果里的 notebook 摘要决定缓存行的显示，
   // 这次执行没用 notebook 时清空该状态。
-  const runExecution = async (fn: () => Promise<ScriptRunResult | ScriptSaveResult>) => {
+  const runExecution = async (
+    fn: () => Promise<ScriptRunResult | ScriptSaveResult | ScriptRollbackResult>,
+  ) => {
     const result = await fn();
-    setNotebookCache(notebookSummaryOf(result));
+    if (modelRef.current === modelId) setNotebookCache(notebookSummaryOf(result));
     return result;
   };
 
@@ -206,9 +221,10 @@ export function DesignPanel({ modelId }: { modelId: string }) {
 
   // 回滚：端点把该版本脚本重置进 staging 并重跑进 uploads——复用 run() 刷新路径
   // （脚本/参数/版本重拉）+ flag 模型重载（与 试跑/保存大版本 同语义）。
+  // 回滚同样是一次执行，缓存摘要按回滚响应更新（没有摘要则清空）。
   const rollbackTo = (version: string) => {
     if (!window.confirm(`回滚到 ${version}？当前脚本与暂存将被该版本替换`)) return;
-    run(() => rollbackScript(modelId, version), true);
+    run(() => runExecution(() => rollbackScript(modelId, version)), true);
   };
 
   const lineCount = editorText === "" ? 1 : editorText.split("\n").length;

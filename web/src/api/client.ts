@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 0702hjj
 
-import type { ModelInfo, Issue, NewIssue, OverridesMap, ChangeEntry, EditVersionsResponse, DiffResponse, ScriptState, ScriptStageResult, ScriptSaveResult, ScriptParamsResponse, ScriptVersionsResponse, ScriptDiffResponse, ScriptRunResult, ScriptLocateResult } from "./types";
+import type { ModelInfo, Issue, NewIssue, OverridesMap, ChangeEntry, EditVersionsResponse, DiffResponse, ScriptState, ScriptStageResult, ScriptSaveResult, ScriptParamsResponse, ScriptVersionsResponse, ScriptDiffResponse, ScriptRunResult, ScriptRollbackResult, ScriptLocateResult } from "./types";
 import { getToken, notifyUnauthorized, waitForToken } from "./auth";
 
 interface Envelope<T> { code: number; message: string; data: T }
@@ -240,7 +240,7 @@ export function saveScript(modelId: string, note = "") {
   });
 }
 export function rollbackScript(modelId: string, version: string) {
-  return request<{ modelId: string; version: string; script: string }>(
+  return request<ScriptRollbackResult>(
     `/api/v1/models/${modelId}/script/rollback`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

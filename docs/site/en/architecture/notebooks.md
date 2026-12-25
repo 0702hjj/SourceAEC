@@ -107,15 +107,25 @@ cell counts and notebook definition identities. `notebook.adapter` names the ada
 is the cache package format policy, `simplecadapi-v1` for every adapter. `restored` means the package was restored; SDK `cached` counts show actual cell hits.
 `missing`, `incompatible`, `corrupt`, `unavailable` and `disabled` explain cold execution.
 
-`POST /api/v1/models/{id}/script/run` and `POST /api/v1/models/{id}/script/save` add an optional
+`POST /api/v1/models/{id}/script/run`, `POST /api/v1/models/{id}/script/save` and
+`POST /api/v1/models/{id}/script/rollback` add an optional
 `notebook` field when the execution produced a notebook report. It mirrors the `notebook` object of
 the build record: adapter, cache status, cell counts (`ran`/`cached`/`skipped`), the declared
 notebook paths with their source and definition digests, and the report digest; the compatibility and
-generation identities are included when the run produced a cache package. Products without notebooks
-omit the field.
+generation identities are included when the run produced a cache package. A rollback replays the
+version script, so its summary describes that rollback execution instead of the previous run.
+Products without notebooks omit the field.
 
 Reports are validated execution output, not design compliance or certification of arbitrary side effects.
 Missing/corrupt caches rerun required work rather than skip it.
+
+## Cache cost and benefit
+
+The cache reuses cell-level results to reduce geometry work; it is not a general speed-up
+guarantee. Restoring a package still costs deserialization, signature verification and package
+transfer, so small or cheap cells can gain nothing and the total wall time may not shrink — many
+cache hits do not mean a faster run. The benefit depends on the real shape of a model, so measure
+on real models before enabling it instead of extrapolating from synthetic samples.
 
 ## Lifecycle and resources
 

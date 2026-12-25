@@ -172,6 +172,14 @@ export interface ScriptRunResult {
   notebook?: NotebookCacheSummary;
 }
 
+// 回滚同样是一次执行（重放该版本脚本），响应带本次执行的 notebook 摘要。
+export interface ScriptRollbackResult {
+  modelId: string;
+  version: string;
+  script: string;
+  notebook?: NotebookCacheSummary;
+}
+
 // guid → 脚本调用点（script-as-source 统一编辑：改模型 = 改脚本，L1 直改已 410 退役）
 export type ScriptLocateOrigin = "literal" | "params" | "traced";
 

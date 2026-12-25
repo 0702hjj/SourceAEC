@@ -91,3 +91,35 @@ func TestScriptRunWithoutNotebookReportOmitsSummary(t *testing.T) {
 		t.Fatal("plain product exposed a notebook summary", saved)
 	}
 }
+
+// A rollback replays the version script, so it reports the cache state of that
+// replay instead of leaving the previous run's summary in place.
+func TestScriptRollbackExposesNotebookSummary(t *testing.T) {
+	s, _ := testService(t, "ifc")
+	s.Executor = notebookExecutor{product: notebookProductFixture("simplecadapi-v2", "restored", "ran", "cached")}
+	invoke(t, s, "PUT", "script", map[string]any{"script": "PARAMS = {'name':'notebook'}\n"})
+	invoke(t, s, "POST", "script/save", map[string]any{"note": "notebook"})
+
+	rolled := invoke(t, s, "POST", "script/rollback", map[string]any{"version": "v1"}).(map[string]any)
+	if rolled["version"] != "v1" {
+		t.Fatal(rolled)
+	}
+	summary := notebookSummaryOf(t, rolled)
+	if summary["adapter"] != "simplecadapi-v2" || summary["status"] != "restored" {
+		t.Fatal(summary)
+	}
+	if cells, ok := summary["cells"].(map[string]int); !ok || cells["cached"] != 1 || cells["ran"] != 1 {
+		t.Fatal(summary["cells"])
+	}
+}
+
+func TestScriptRollbackWithoutNotebookReportOmitsSummary(t *testing.T) {
+	s, _ := testService(t, "ifc")
+	invoke(t, s, "PUT", "script", map[string]any{"script": "PARAMS = {'name':'plain'}\n"})
+	invoke(t, s, "POST", "script/save", nil)
+
+	rolled := invoke(t, s, "POST", "script/rollback", map[string]any{"version": "v1"}).(map[string]any)
+	if _, present := rolled["notebook"]; present {
+		t.Fatal("plain product exposed a notebook summary", rolled)
+	}
+}
